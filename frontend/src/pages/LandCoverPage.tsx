@@ -1,0 +1,121 @@
+import React, { useEffect, useState } from 'react';
+import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet';
+import { Map } from 'lucide-react';
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { fetchLandCover } from '../services/api';
+import type { GeoJSONCollection, LandCoverStat } from '../types';
+import { landCoverColor } from '../utils/colors';
+import { PageHeader } from '../components/ui/PageHeader';
+import { LoadingSpinner } from '../components/ui/LoadingSpinner';
+import { ErrorBanner } from '../components/ui/ErrorBanner';
+
+export const LandCoverPage: React.FC = () => {
+  const [geojson, setGeojson] = useState<GeoJSONCollection | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetchLandCover(1)
+      .then(setGeojson)
+      .catch(() => setError('Failed to load land cover data.'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="p-8"><LoadingSpinner message="Loading land cover..." /></div>;
+  if (error) return <div className="p-8"><ErrorBanner message={error} /></div>;
+
+  const stats: LandCoverStat[] = geojson?.statistics ?? [];
+
+  const styleFeature = (feature: GeoJSON.Feature | undefined) => ({
+    fillColor: landCoverColor[feature?.properties?.land_cover_class as string] ?? '#aaa',
+    fillOpacity: 0.80,
+    color: 'rgba(255,255,255,0.08)',
+    weight: 0.5,
+  });
+
+  const pieData = stats.map(s => ({ name: s.class, value: s.percentage, color: s.color }));
+
+  const CLASS_LABELS: Record<string, string> = {
+    trees: 'Trees', grass: 'Grass', built: 'Built-up',
+    bare: 'Bare Ground', water: 'Water Bodies', shrub: 'Shrub', crops: 'Crops',
+  };
+
+  return (
+    <div className="p-8 space-y-6">
+      <PageHeader
+        title="Land Cover Classification"
+        subtitle="Google Dynamic World · Bengaluru, Karnataka"
+        badge="Sample Data"
+        icon={<Map size={20} />}
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-[#0d1526] border border-white/10 rounded-xl overflow-hidden">
+          <div className="p-3 border-b border-white/10">
+            <span className="text-sm font-medium text-white">Land Cover Map</span>
+          </div>
+          <div style={{ height: 460 }}>
+            <MapContainer center={[12.9716, 77.5946]} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
+              <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />
+              {geojson && (
+                <GeoJSON key="landcover" data={geojson as GeoJSON.FeatureCollection} style={styleFeature} />
+              )}
+            </MapContainer>
+          </div>
+          <div className="p-3 flex items-center gap-3 flex-wrap">
+            {Object.entries(landCoverColor).map(([cls, col]) => (
+              <div key={cls} className="flex items-center gap-1.5">
+                <div className="w-3 h-3 rounded-sm" style={{ background: col }} />
+                <span className="text-xs text-white/50">{CLASS_LABELS[cls] ?? cls}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+            <h3 className="text-sm font-semibold text-white mb-3">Class Distribution</h3>
+            <ResponsiveContainer width="100%" height={200}>
+              <PieChart>
+                <Pie data={pieData} cx="50%" cy="50%" outerRadius={80} dataKey="value">
+                  {pieData.map((e, i) => <Cell key={i} fill={e.color} />)}
+                </Pie>
+                <Tooltip contentStyle={{ background: '#0d1526', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 11 }} formatter={(v: number) => [`${v}%`]} />
+                <Legend iconSize={10} wrapperStyle={{ fontSize: 11, color: '#ffffff80' }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+            <h3 className="text-sm font-semibold text-white mb-3">Class Breakdown</h3>
+            <div className="space-y-2">
+              {stats.map(s => (
+                <div key={s.class}>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-white/60 flex items-center gap-1.5">
+                      <span className="inline-block w-2 h-2 rounded-sm" style={{ background: s.color }} />
+                      {CLASS_LABELS[s.class] ?? s.class}
+                    </span>
+                    <span className="text-white font-medium">{s.percentage}%</span>
+                  </div>
+                  <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-full rounded-full" style={{ width: `${s.percentage}%`, background: s.color }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-blue-500/5 border border-blue-500/20 rounded-xl p-4">
+            <div className="text-xs font-semibold text-blue-400 mb-2">Data Source</div>
+            <div className="text-xs text-white/50 leading-relaxed">
+              Google Dynamic World V1 — a 10m near real-time land use/land cover dataset trained using 
+              Sentinel-2 imagery with 9 land cover classes.
+            </div>
+            <div className="text-xs text-white/30 mt-2">GOOGLE/DYNAMICWORLD/V1</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

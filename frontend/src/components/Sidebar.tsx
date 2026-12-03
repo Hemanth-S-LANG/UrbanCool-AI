@@ -1,0 +1,73 @@
+import React from 'react';
+import {
+  LayoutDashboard, Thermometer, Leaf, Map,
+  Sparkles, TrendingUp, Settings, Flame,
+} from 'lucide-react';
+import type { Page } from '../types';
+
+interface NavItem { id: Page; label: string; icon: React.ReactNode }
+
+const NAV_ITEMS: NavItem[] = [
+  { id: 'overview',        label: 'Overview',          icon: <LayoutDashboard size={18} /> },
+  { id: 'heatmap',         label: 'Heatmap Analysis',  icon: <Thermometer size={18} /> },
+  { id: 'vegetation',      label: 'Vegetation',         icon: <Leaf size={18} /> },
+  { id: 'landcover',       label: 'Land Cover',         icon: <Map size={18} /> },
+  { id: 'recommendations', label: 'AI Recommendations', icon: <Sparkles size={18} /> },
+  { id: 'history',         label: 'Historical Trends',  icon: <TrendingUp size={18} /> },
+  { id: 'settings',        label: 'Settings',           icon: <Settings size={18} /> },
+];
+
+interface Props { currentPage: Page; onNavigate: (p: Page) => void }
+
+export const Sidebar: React.FC<Props> = ({ currentPage, onNavigate }) => (
+  <aside className="w-64 bg-[#0d1526] border-r border-white/10 flex flex-col">
+    {/* Logo */}
+    <div className="p-5 border-b border-white/10">
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 bg-emerald-500 rounded-lg flex items-center justify-center">
+          <Flame size={20} className="text-white" />
+        </div>
+        <div>
+          <div className="font-bold text-white text-base leading-tight">UrbanHeat AI</div>
+          <div className="text-xs text-white/40 leading-tight">Climate Intelligence</div>
+        </div>
+      </div>
+    </div>
+
+    {/* City badge */}
+    <div className="px-4 py-3 border-b border-white/10">
+      <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2">
+        <div className="text-xs text-emerald-400 font-medium">Study Area</div>
+        <div className="text-sm text-white font-semibold">Bengaluru, Karnataka</div>
+      </div>
+    </div>
+
+    {/* Nav */}
+    <nav className="flex-1 p-3 space-y-1">
+      {NAV_ITEMS.map(item => (
+        <button
+          key={item.id}
+          onClick={() => onNavigate(item.id)}
+          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            currentPage === item.id
+              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+              : 'text-white/60 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          {item.icon}
+          {item.label}
+        </button>
+      ))}
+    </nav>
+
+    {/* Sample data notice */}
+    <div className="p-3 border-t border-white/10">
+      <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+        <div className="text-xs text-amber-400 font-semibold mb-1">Sample Data Mode</div>
+        <div className="text-xs text-white/50 leading-relaxed">
+          Connect GEE credentials for live satellite data.
+        </div>
+      </div>
+    </div>
+  </aside>
+);
