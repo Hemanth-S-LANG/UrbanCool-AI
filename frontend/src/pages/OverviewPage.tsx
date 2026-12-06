@@ -48,7 +48,7 @@ export const OverviewPage: React.FC = () => {
       <PageHeader
         title="Climate Intelligence Overview"
         subtitle={`Bengaluru, Karnataka · Land Surface Temperature Analysis`}
-        badge="Sample Data Mode"
+        badge="🛰 Live GEE Data"
         icon={<BarChart3 size={20} />}
       />
 

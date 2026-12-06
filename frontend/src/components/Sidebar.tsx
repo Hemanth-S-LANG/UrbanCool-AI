@@ -35,13 +35,19 @@ export const Sidebar: React.FC<Props> = ({ currentPage, onNavigate }) => (
     </div>
 
     {/* City badge */}
-    <div className="px-4 py-3 border-b border-white/10">
+    <div className="px-4 py-3 border-b border-white/10 space-y-2">
       <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2">
         <div className="text-xs text-emerald-400 font-medium">Study Area</div>
         <div className="text-sm text-white font-semibold">Bengaluru, Karnataka</div>
       </div>
+      <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg px-3 py-2">
+        <div className="text-xs text-blue-400 font-medium flex items-center gap-1.5">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+          Live Satellite Data
+        </div>
+        <div className="text-xs text-white/40 mt-0.5">Landsat 8/9 · Sentinel-2 · GEE</div>
+      </div>
     </div>
-
     {/* Nav */}
     <nav className="flex-1 p-3 space-y-1">
       {NAV_ITEMS.map(item => (
@@ -60,12 +66,15 @@ export const Sidebar: React.FC<Props> = ({ currentPage, onNavigate }) => (
       ))}
     </nav>
 
-    {/* Sample data notice */}
+    {/* Live data notice */}
     <div className="p-3 border-t border-white/10">
-      <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
-        <div className="text-xs text-amber-400 font-semibold mb-1">Sample Data Mode</div>
+      <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-3">
+        <div className="text-xs text-blue-400 font-semibold mb-1 flex items-center gap-1.5">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+          GEE Connected
+        </div>
         <div className="text-xs text-white/50 leading-relaxed">
-          Connect GEE credentials for live satellite data.
+          Pulling real Landsat 8/9 and Sentinel-2 data for Bengaluru.
         </div>
       </div>
     </div>
