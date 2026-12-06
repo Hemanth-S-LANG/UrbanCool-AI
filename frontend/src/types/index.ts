@@ -87,6 +87,7 @@ export interface StudyArea {
 
 export type Page =
   | 'overview'
+  | 'global'
   | 'heatmap'
   | 'vegetation'
   | 'landcover'

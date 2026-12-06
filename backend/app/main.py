@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.database.connection import check_db_connection
-from app.api import dashboard, areas, satellite, temperature, vegetation, landcover, recommendations, history
+from app.api import dashboard, areas, satellite, temperature, vegetation, landcover, recommendations, history, analyze
 
 app = FastAPI(
     title="UrbanHeat AI API",
@@ -26,6 +26,7 @@ app.include_router(vegetation.router)
 app.include_router(landcover.router)
 app.include_router(recommendations.router)
 app.include_router(history.router)
+app.include_router(analyze.router)
 
 
 @app.get("/")

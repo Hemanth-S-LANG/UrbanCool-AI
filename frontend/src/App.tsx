@@ -9,8 +9,11 @@ import { HistoryPage } from './pages/HistoryPage';
 import { SettingsPage } from './pages/SettingsPage';
 import type { Page } from './types';
 
+import { GlobalAnalysisPage } from './pages/GlobalAnalysisPage';
+
 const PAGE_MAP: Record<Page, React.ReactNode> = {
   overview:        <OverviewPage />,
+  global:          <GlobalAnalysisPage />,
   heatmap:         <HeatmapPage />,
   vegetation:      <VegetationPage />,
   landcover:       <LandCoverPage />,
