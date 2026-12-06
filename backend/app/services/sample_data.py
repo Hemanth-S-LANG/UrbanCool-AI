@@ -284,20 +284,76 @@ def generate_recommendations(
             continue
 
         priority = classify_priority(score)
-        risk = tg["heat_risk"]
 
-        reco_map = {
-            "critical": "Immediate native tree plantation and green-space corridor development",
-            "high": "Priority urban forestry and community park development",
-            "moderate": "Planned green-space expansion with native species",
-            "low": "Green infrastructure maintenance and monitoring",
+        # Find nearest neighbourhood for location context
+        nearest = min(
+            NEIGHBOURHOOD_PROFILES,
+            key=lambda h: math.sqrt(
+                (tg["latitude"] - h["lat"]) ** 2 + (tg["longitude"] - h["lon"]) ** 2
+            ),
+        )
+        location_name = nearest["name"]
+
+        # Land cover in plain English
+        lc_labels = {
+            "bare":  "bare ground",
+            "grass": "grass / open land",
+            "shrub": "shrub land",
+            "crops": "agricultural land",
+            "trees": "existing tree cover",
         }
-        explain_map = {
-            "critical": f"Surface temperature {temp:.1f}°C (very high risk), NDVI {ndvi:.2f} (critically low vegetation). Immediate intervention required to reduce UHI intensity.",
-            "high": f"Surface temperature {temp:.1f}°C with NDVI {ndvi:.2f}. High heat combined with low vegetation cover makes this a priority zone.",
-            "moderate": f"Surface temperature {temp:.1f}°C, NDVI {ndvi:.2f}. Moderate heat stress with available open land suitable for green-space development.",
-            "low": f"Surface temperature {temp:.1f}°C. Lower priority but continued monitoring recommended.",
-        }
+        lc_label = lc_labels.get(lc, lc)
+
+        # NDVI interpretation
+        if ndvi > 0.5:
+            veg_desc = "dense vegetation"
+        elif ndvi > 0.3:
+            veg_desc = "moderate vegetation"
+        elif ndvi > 0.1:
+            veg_desc = "sparse vegetation"
+        else:
+            veg_desc = "critically low vegetation"
+
+        # Unique recommendation action based on land cover + priority
+        if lc == "bare":
+            action = "Convert bare ground to native tree plantation or community green space"
+        elif lc == "grass":
+            action = "Develop structured urban forest with canopy trees on existing open land"
+        elif lc == "shrub":
+            action = "Upgrade shrub land to multi-layer urban greenery with tall canopy trees"
+        elif lc == "crops":
+            action = "Explore agro-forestry integration or green buffer corridor along field boundary"
+        else:
+            action = "Introduce green infrastructure — pocket parks, roadside tree rows, or green roofs"
+
+        # Unique explanation using all individual cell values
+        if priority == "critical":
+            explanation = (
+                f"Near {location_name}: surface temperature {temp:.1f}°C is in the extreme range. "
+                f"NDVI of {ndvi:.3f} confirms {veg_desc}. "
+                f"Land cover is {lc_label} with {open_land:.0f}/100 open-land suitability. "
+                f"Composite suitability score {score}/100 — immediate intervention recommended. "
+                f"Planting native trees here could reduce local LST by an estimated 2–4°C."
+            )
+        elif priority == "high":
+            explanation = (
+                f"Near {location_name}: surface temperature {temp:.1f}°C indicates significant heat loading. "
+                f"NDVI {ndvi:.3f} shows {veg_desc}. "
+                f"The {lc_label} here has good potential for green-space development (open-land score {open_land:.0f}/100). "
+                f"Suitability score {score}/100 — prioritise in next urban planning cycle."
+            )
+        elif priority == "moderate":
+            explanation = (
+                f"Near {location_name}: temperature {temp:.1f}°C with NDVI {ndvi:.3f} ({veg_desc}). "
+                f"Land cover ({lc_label}) is partially suitable for green expansion. "
+                f"Suitability score {score}/100 — planned green-space addition would meaningfully improve local microclimate."
+            )
+        else:
+            explanation = (
+                f"Near {location_name}: temperature {temp:.1f}°C is within acceptable range. "
+                f"NDVI {ndvi:.3f} indicates {veg_desc}. "
+                f"Suitability score {score}/100 — maintain existing green cover and monitor periodically."
+            )
 
         recommendations.append({
             "grid_id": gid,
@@ -305,12 +361,14 @@ def generate_recommendations(
             "longitude": tg["longitude"],
             "suitability_score": score,
             "priority_level": priority,
+            "location_name": location_name,
+            "land_cover": lc_label,
             "heat_score": round(heat_score, 1),
             "vegetation_deficiency": round(veg_deficiency, 1),
             "open_land_score": round(open_land, 1),
             "accessibility_score": round(accessibility, 1),
-            "recommendation": reco_map[priority],
-            "explanation": explain_map[priority],
+            "recommendation": action,
+            "explanation": explanation,
             "geometry_geojson": tg["geometry_geojson"],
         })
 

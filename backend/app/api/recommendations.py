@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import JSONResponse
 from app.services.sample_data import (
     generate_temperature_grid,
     generate_vegetation_grid,
@@ -34,6 +35,8 @@ def get_recommendations(analysis_id: int):
             },
             "properties": {
                 "grid_id": r["grid_id"],
+                "location_name": r.get("location_name", ""),
+                "land_cover": r.get("land_cover", ""),
                 "suitability_score": r["suitability_score"],
                 "priority_level": r["priority_level"],
                 "heat_score": r["heat_score"],
@@ -51,7 +54,7 @@ def get_recommendations(analysis_id: int):
         p = r["priority_level"]
         priority_counts[p] = priority_counts.get(p, 0) + 1
 
-    return {
+    return JSONResponse(content={
         "type": "FeatureCollection",
         "features": features,
         "data_mode": "sample",
@@ -64,7 +67,7 @@ def get_recommendations(analysis_id: int):
             "open_land_suitability": 0.25,
             "accessibility": 0.15,
         },
-    }
+    }, media_type="application/json; charset=utf-8")
 
 
 @router.get("/{analysis_id}/{grid_id}")

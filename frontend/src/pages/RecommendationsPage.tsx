@@ -78,10 +78,24 @@ export const RecommendationsPage: React.FC = () => {
                   <CircleMarker key={i} center={[coords[1], coords[0]]}
                     radius={6} fillColor={color} color={color} fillOpacity={0.8} weight={1}>
                     <Popup>
-                      <div style={{ background: '#0d1526', color: '#fff', borderRadius: 8, padding: 8, minWidth: 200 }}>
-                        <div style={{ fontWeight: 700, marginBottom: 4 }}>Score: {p.suitability_score as number}/100</div>
-                        <div style={{ fontSize: 11, color: '#10b981', marginBottom: 6 }}>{p.priority_level as string} priority</div>
-                        <div style={{ fontSize: 11, color: '#ffffff80', lineHeight: 1.4 }}>{p.recommendation as string}</div>
+                      <div style={{ background: '#0d1526', color: '#fff', borderRadius: 8, padding: 10, minWidth: 220 }}>
+                        <div style={{ fontWeight: 700, marginBottom: 2 }}>
+                          {(p.location_name as string) ?? (p.grid_id as string)}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#10b981', marginBottom: 4 }}>
+                          Score: {p.suitability_score as number}/100 · {p.priority_level as string} priority
+                        </div>
+                        {p.land_cover !== undefined && (
+                          <div style={{ fontSize: 11, color: '#ffffff50', marginBottom: 4 }}>
+                            Land cover: {p.land_cover as string}
+                          </div>
+                        )}
+                        <div style={{ fontSize: 11, color: '#ffffff80', lineHeight: 1.5, marginBottom: 4 }}>
+                          {p.recommendation as string}
+                        </div>
+                        <div style={{ fontSize: 10, color: '#ffffff45', lineHeight: 1.4, fontStyle: 'italic' }}>
+                          {p.explanation as string}
+                        </div>
                       </div>
                     </Popup>
                   </CircleMarker>
@@ -113,12 +127,20 @@ export const RecommendationsPage: React.FC = () => {
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
                       <TreePine size={14} style={{ color }} />
-                      <span className="text-xs font-semibold text-white">{p.grid_id as string}</span>
+                      <span className="text-xs font-semibold text-white">
+                        {(p.location_name as string) ?? (p.grid_id as string)}
+                      </span>
                     </div>
                     <span className="text-sm font-bold" style={{ color }}>{p.suitability_score as number}/100</span>
                   </div>
-                  <div className="text-xs capitalize mb-2 font-medium" style={{ color }}>{p.priority_level as string} Priority</div>
+                  <div className="text-xs capitalize mb-1 font-medium" style={{ color }}>{p.priority_level as string} Priority</div>
+                  {p.land_cover !== undefined && (
+                    <div className="text-xs text-white/30 mb-2">
+                      Land: {p.land_cover as string}
+                    </div>
+                  )}
                   <div className="text-xs text-white/50 leading-relaxed mb-2">{p.recommendation as string}</div>
+                  <div className="text-xs text-white/35 leading-relaxed mb-2 italic">{p.explanation as string}</div>
                   <div className="grid grid-cols-2 gap-1 text-xs">
                     <span className="text-white/30">Heat: <span className="text-white/60">{p.heat_score as number}</span></span>
                     <span className="text-white/30">Veg Def: <span className="text-white/60">{p.vegetation_deficiency as number}</span></span>
