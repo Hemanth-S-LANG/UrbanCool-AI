@@ -444,9 +444,10 @@ def analyze_area(bbox: BoundingBox):
             "error": "Selected area too large. Please draw a smaller area (max ~500km × 500km).",
             "tip": "Zoom into your city and draw a smaller rectangle."
         })
-    if lat_span < 0.01 or lon_span < 0.01:
+    if lat_span < 0.02 or lon_span < 0.02:
         return JSONResponse(status_code=400, content={
-            "error": "Selected area too small. Please draw a larger area."
+            "error": "Selected area too small. Please draw a larger area (at least ~2km × 2km).",
+            "tip": "Zoom out and draw a city district or suburb sized area."
         })
 
     # Try live GEE

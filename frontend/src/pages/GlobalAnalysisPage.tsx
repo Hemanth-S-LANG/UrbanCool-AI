@@ -62,14 +62,26 @@ type Layer = 'temperature' | 'vegetation' | 'landcover';
 // ---- Draw control component ----
 interface DrawControlProps {
   onBBoxSelected: (bbox: BBox) => void;
+  onSizeError: (msg: string) => void;
 }
 
-const DrawControl: React.FC<DrawControlProps> = ({ onBBoxSelected }) => {
+// Approximate degrees → km (rough, good enough for guidance)
+function degToKm(latSpan: number, lonSpan: number, centerLat: number): number {
+  const latKm = latSpan * 111;
+  const lonKm = lonSpan * 111 * Math.cos((centerLat * Math.PI) / 180);
+  return Math.round((latKm + lonKm) / 2);
+}
+
+const DrawControl: React.FC<DrawControlProps> = ({ onBBoxSelected, onSizeError }) => {
   const map = useMap();
-  const drawnItemsRef = useRef<L.FeatureGroup>(new L.FeatureGroup());
+  // Use a stable ref that never changes — created once outside render
+  const drawnItemsRef = useRef<L.FeatureGroup | null>(null);
+  const drawControlRef = useRef<L.Control | null>(null);
 
   useEffect(() => {
-    const drawnItems = drawnItemsRef.current;
+    // Create feature group once
+    const drawnItems = new L.FeatureGroup();
+    drawnItemsRef.current = drawnItems;
     map.addLayer(drawnItems);
 
     const drawControl = new (L.Control as unknown as {
@@ -77,44 +89,106 @@ const DrawControl: React.FC<DrawControlProps> = ({ onBBoxSelected }) => {
     }).Draw({
       edit: { featureGroup: drawnItems },
       draw: {
-        rectangle: { shapeOptions: { color: '#10b981', weight: 2 } },
-        polygon:   { shapeOptions: { color: '#10b981', weight: 2 } },
-        circle:    { shapeOptions: { color: '#10b981', weight: 2 } },
+        rectangle: {
+          shapeOptions: { color: '#10b981', weight: 2, fillOpacity: 0.15 },
+          showArea: true,
+        },
+        polygon: {
+          shapeOptions: { color: '#10b981', weight: 2, fillOpacity: 0.15 },
+          showArea: true,
+        },
+        circle: {
+          shapeOptions: { color: '#10b981', weight: 2, fillOpacity: 0.15 },
+          showRadius: true,
+        },
         marker: false, polyline: false, circlemarker: false,
       },
     });
 
+    drawControlRef.current = drawControl;
     map.addControl(drawControl);
 
-    map.on(L.Draw.Event.CREATED, (e: L.LeafletEvent) => {
+    // When a new shape is drawn
+    const onCreated = (e: L.LeafletEvent) => {
       const event = e as L.DrawEvents.Created;
+
+      // Always clear ALL previous shapes first
       drawnItems.clearLayers();
-      drawnItems.addLayer(event.layer);
 
       const layer = event.layer;
       let bounds: L.LatLngBounds;
 
       if (layer instanceof L.Circle) {
         bounds = layer.getBounds();
-      } else if (layer instanceof L.Rectangle || layer instanceof L.Polygon) {
+      } else if (layer instanceof L.Polygon || layer instanceof L.Rectangle) {
         bounds = (layer as L.Polygon).getBounds();
       } else {
         return;
       }
 
-      onBBoxSelected({
+      const latSpan = bounds.getNorth() - bounds.getSouth();
+      const lonSpan = bounds.getEast() - bounds.getWest();
+      const centerLat = (bounds.getNorth() + bounds.getSouth()) / 2;
+      const approxKm = degToKm(latSpan, lonSpan, centerLat);
+
+      // Validate size BEFORE adding to map
+      if (latSpan < 0.02 || lonSpan < 0.02) {
+      onSizeRef.current(
+          `Area too small (~${approxKm}km). ` +
+          `Draw a larger area — aim for at least a city district or suburb (roughly 5km × 5km or bigger). ` +
+          `Zoom out and redraw.`
+        );
+        return; // Don't add the shape, don't fire onBBoxSelected
+      }
+
+      if (latSpan > 5 || lonSpan > 5) {
+        onSizeRef.current(
+          `Area too large. ` +
+          `Maximum is roughly 500km × 500km. ` +
+          `Zoom in and draw a smaller area (a city or metropolitan region).`
+        );
+        return;
+      }
+
+      // Size is valid — add shape and fire callback
+      drawnItems.addLayer(layer);
+
+      onBBoxRef.current({
         min_lat: bounds.getSouth(),
         max_lat: bounds.getNorth(),
         min_lon: bounds.getWest(),
         max_lon: bounds.getEast(),
       });
-    });
+
+      onSizeRef.current(''); // Clear any previous error
+    };
+
+    // When shapes are deleted via the delete tool
+    const onDeleted = () => {
+      drawnItems.clearLayers();
+    };
+
+    // When editing is cancelled — clear to avoid ghost shapes
+    const onEditRevert = () => {
+      // nothing needed — edit reverts in place
+    };
+
+    map.on(L.Draw.Event.CREATED, onCreated);
+    map.on(L.Draw.Event.DELETED, onDeleted);
 
     return () => {
-      map.removeControl(drawControl);
+      map.off(L.Draw.Event.CREATED, onCreated);
+      map.off(L.Draw.Event.DELETED, onDeleted);
+      if (drawControlRef.current) map.removeControl(drawControlRef.current);
       map.removeLayer(drawnItems);
     };
-  }, [map, onBBoxSelected]);
+  }, [map]); // ← only depends on map, NOT on callbacks to avoid stale closures
+
+  // Update callbacks via refs so the effect doesn't re-run
+  const onBBoxRef = useRef(onBBoxSelected);
+  const onSizeRef = useRef(onSizeError);
+  useEffect(() => { onBBoxRef.current = onBBoxSelected; }, [onBBoxSelected]);
+  useEffect(() => { onSizeRef.current = onSizeError; }, [onSizeError]);
 
   return null;
 };
@@ -128,6 +202,7 @@ export const GlobalAnalysisPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState('');
+  const [sizeError, setSizeError] = useState('');
   const [activeLayer, setActiveLayer] = useState<Layer>('temperature');
   const [selectedCell, setSelectedCell] = useState<Record<string, unknown> | null>(null);
   const [selectedRec, setSelectedRec] = useState<Record<string, unknown> | null>(null);
@@ -136,6 +211,7 @@ export const GlobalAnalysisPage: React.FC = () => {
     setBBox(b);
     setResult(null);
     setError('');
+    setSizeError('');
     setSelectedCell(null);
   };
 
@@ -272,6 +348,52 @@ export const GlobalAnalysisPage: React.FC = () => {
 
       {error && <ErrorBanner message={error} />}
 
+      {/* Size error */}
+      {sizeError && (
+        <div className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-4 flex items-start gap-3">
+          <AlertTriangle size={18} className="text-amber-400 mt-0.5 shrink-0" />
+          <div>
+            <div className="text-sm font-semibold text-amber-400 mb-1">Area size issue — redraw</div>
+            <div className="text-xs text-white/60 leading-relaxed">{sizeError}</div>
+          </div>
+        </div>
+      )}
+
+      {/* Size guidance — only show before first draw */}
+      {!result && !bbox && !sizeError && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {[
+            {
+              label: '✅ Ideal — City district',
+              desc: '5 km × 5 km to 50 km × 50 km',
+              example: 'e.g. Koramangala (Bengaluru), Bandra (Mumbai), a borough in London',
+              color: 'border-emerald-500/20 bg-emerald-500/5',
+              labelColor: 'text-emerald-400',
+            },
+            {
+              label: '✅ Works — Full metro city',
+              desc: '50 km × 50 km to 300 km × 300 km',
+              example: 'e.g. All of Bengaluru, Greater Tokyo, Greater London',
+              color: 'border-blue-500/20 bg-blue-500/5',
+              labelColor: 'text-blue-400',
+            },
+            {
+              label: '❌ Too small — Will be rejected',
+              desc: 'Less than ~2 km × 2 km',
+              example: 'A single street, one park, or one building — not enough satellite pixels',
+              color: 'border-red-500/20 bg-red-500/5',
+              labelColor: 'text-red-400',
+            },
+          ].map(g => (
+            <div key={g.label} className={`border rounded-xl p-4 ${g.color}`}>
+              <div className={`text-xs font-semibold mb-1 ${g.labelColor}`}>{g.label}</div>
+              <div className="text-sm font-bold text-white mb-1">{g.desc}</div>
+              <div className="text-xs text-white/40 leading-relaxed">{g.example}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Stats row (shows after analysis) */}
       {result && (
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
@@ -321,7 +443,7 @@ export const GlobalAnalysisPage: React.FC = () => {
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               />
-              <DrawControl onBBoxSelected={handleBBoxSelected} />
+              <DrawControl onBBoxSelected={handleBBoxSelected} onSizeError={setSizeError} />
 
               {result && activeLayer === 'temperature' && (
                 <GeoJSON key="temp" data={result.temperature_layer}
