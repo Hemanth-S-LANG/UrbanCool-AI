@@ -41,3 +41,36 @@ export const startAnalysis = (payload: {
   end_date: string;
   satellite_source: string;
 }) => api.post('/api/satellite/analyze', payload).then(r => r.data);
+
+export const fetchSeasons = (): Promise<{ key: string; label: string }[]> =>
+  api.get('/api/analyze/seasons').then(r => r.data);
+
+export const fetchGeminiStatus = (): Promise<{ available: boolean }> =>
+  api.get('/api/gemini/status').then(r => r.data);
+
+export const fetchGeminiAreaSummary = (payload: {
+  area_name: string;
+  season_label: string;
+  avg_temp: number;
+  max_temp: number;
+  avg_ndvi: number;
+  hotspot_count: number;
+  total_grids: number;
+  land_cover_distribution: Record<string, number>;
+  top_recommendations: Record<string, unknown>[];
+}): Promise<{ summary: string; available: boolean }> =>
+  api.post('/api/gemini/area-summary', payload).then(r => r.data);
+
+export const fetchGeminiCellRecommendations = (payload: {
+  area_name: string;
+  season_label: string;
+  cells: {
+    lat: number; lon: number; surface_temp: number;
+    ndvi: number; ndbi: number; ndwi: number;
+    land_cover: string; suitability_score: number; grid_id: string;
+  }[];
+}): Promise<{ recommendations: Record<string, unknown>[] }> =>
+  api.post('/api/gemini/recommend', payload).then(r => r.data);
+
+export const fetchAnalysisHistory = (): Promise<{ analyses: Record<string, unknown>[] }> =>
+  api.get('/api/analyze/history').then(r => r.data);

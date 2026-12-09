@@ -10,19 +10,32 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from typing import List, Optional
 import math
+from app.core.seasons import get_date_range, SEASONS
 
 router = APIRouter(prefix="/api/analyze", tags=["Global Analysis"])
 
 
 class BoundingBox(BaseModel):
-    min_lat: float = Field(..., description="Southern boundary latitude")
-    max_lat: float = Field(..., description="Northern boundary latitude")
-    min_lon: float = Field(..., description="Western boundary longitude")
-    max_lon: float = Field(..., description="Eastern boundary longitude")
-    start_date: str = Field("2024-01-01")
-    end_date: str = Field("2024-12-31")
-    grid_size: int = Field(15, ge=5, le=25, description="Grid resolution (5-25)")
+    min_lat: float
+    max_lat: float
+    min_lon: float
+    max_lon: float
+    season: str = Field("summer_2024", description="Season key e.g. summer_2024")
+    grid_size: int = Field(15, ge=5, le=25)
     area_name: str = Field("Custom Area")
+
+
+@router.get("/seasons")
+def list_seasons():
+    """Return all available season options for the UI selector."""
+    return [{"key": k, "label": v["label"]} for k, v in SEASONS.items()]
+
+
+@router.get("/history")
+def get_analysis_history_endpoint():
+    """Return recent analyses stored in PostgreSQL."""
+    from app.database.persist import get_analysis_history
+    return {"analyses": get_analysis_history(limit=20)}
 
 
 def _classify_heat_risk(temp: float) -> str:
@@ -139,6 +152,8 @@ def _run_gee_analysis(bbox: BoundingBox):
 
     if not init_gee():
         return None, None, None
+
+    start_date, end_date = get_date_range(bbox.season)
 
     try:
         region = ee.Geometry.Rectangle([
@@ -431,12 +446,6 @@ def _build_geojson_response(lst_grids, veg_grids, lc_grids, bbox, data_mode):
 
 @router.post("/area")
 def analyze_area(bbox: BoundingBox):
-    """
-    Analyze any area on Earth drawn by the user.
-    Accepts bounding box coordinates and date range.
-    Returns LST, NDVI, land cover and green space scoring for the area.
-    """
-    # Validate bbox size (max ~500km × 500km to avoid GEE quota issues)
     lat_span = bbox.max_lat - bbox.min_lat
     lon_span = bbox.max_lon - bbox.min_lon
     if lat_span > 5 or lon_span > 5:
@@ -449,6 +458,8 @@ def analyze_area(bbox: BoundingBox):
             "error": "Selected area too small. Please draw a larger area (at least ~2km × 2km).",
             "tip": "Zoom out and draw a city district or suburb sized area."
         })
+
+    start_date, end_date = get_date_range(bbox.season)
 
     # Try live GEE
     lst, veg, lc = _run_gee_analysis(bbox)
@@ -487,5 +498,21 @@ def analyze_area(bbox: BoundingBox):
     result = _build_geojson_response(lst, veg, lc, bbox, data_mode)
     if not result:
         return JSONResponse(status_code=500, content={"error": "Analysis failed. Try a different area or date range."})
+
+    # Add season info to result
+    from app.core.seasons import SEASONS
+    season_info = SEASONS.get(bbox.season, {})
+    result["season"] = bbox.season
+    result["season_label"] = season_info.get("label", bbox.season)
+
+    # Persist to PostgreSQL in background (non-blocking)
+    try:
+        from app.database.persist import save_analysis
+        save_analysis(result, {
+            "min_lat": bbox.min_lat, "max_lat": bbox.max_lat,
+            "min_lon": bbox.min_lon, "max_lon": bbox.max_lon,
+        }, bbox.season)
+    except Exception as e:
+        print(f"DB save error (non-fatal): {e}")
 
     return JSONResponse(content=result, media_type="application/json; charset=utf-8")

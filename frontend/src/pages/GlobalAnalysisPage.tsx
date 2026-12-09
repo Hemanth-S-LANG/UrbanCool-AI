@@ -4,11 +4,13 @@ import L from 'leaflet';
 import {
   Globe, Thermometer, Leaf, Map as MapIcon, Sparkles,
   AlertTriangle, Loader, Info, MousePointer, Square, Trash2,
+  Brain, Circle,
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import axios from 'axios';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
+import { fetchSeasons, fetchGeminiAreaSummary, fetchGeminiStatus } from '../services/api';
 import type { BBox, AnalysisResult } from '../types';
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
@@ -35,104 +37,120 @@ interface RectDrawProps {
   onCancel: () => void;
 }
 
-// ─── Draw component: attaches raw DOM listeners directly to map container ─────
-// Uses mousedown → mousemove → mouseup on the native DOM element.
-// Map drag is disabled while drawing so there is zero conflict.
+// ─── Draw component: handles both rectangle and circle ───────────────────────
 interface RectDrawProps {
   mode: DrawMode;
+  shape: 'rectangle' | 'circle';
   onCommit: (bbox: BBox) => void;
   onCancel: () => void;
 }
 
-const RectDrawHandler: React.FC<RectDrawProps> = ({ mode, onCommit, onCancel }) => {
-  const map = useMapEvents({}); // just to get the map instance
-  const rectRef = useRef<L.Rectangle | null>(null);
+const RectDrawHandler: React.FC<RectDrawProps> = ({ mode, shape, onCommit, onCancel }) => {
+  const map = useMapEvents({});
+  const rectRef   = useRef<L.Rectangle | null>(null);
+  const circleRef = useRef<L.Circle | null>(null);
   const startLatLngRef = useRef<L.LatLng | null>(null);
-  const activeRef = useRef(false); // true while mouse is held down
+  const activeRef = useRef(false);
 
   useEffect(() => {
     const container = map.getContainer();
 
     if (mode !== 'drawing') {
-      // Re-enable everything and clean up
       map.dragging.enable();
       map.doubleClickZoom.enable();
       map.scrollWheelZoom.enable();
       container.style.cursor = '';
-      if (rectRef.current) { map.removeLayer(rectRef.current); rectRef.current = null; }
+      if (rectRef.current)   { map.removeLayer(rectRef.current);   rectRef.current = null; }
+      if (circleRef.current) { map.removeLayer(circleRef.current); circleRef.current = null; }
       startLatLngRef.current = null;
       activeRef.current = false;
       return;
     }
 
-    // Disable map interactions so they don't compete
     map.dragging.disable();
     map.doubleClickZoom.disable();
     container.style.cursor = 'crosshair';
 
     function onMouseDown(e: MouseEvent) {
-      // left button only
       if (e.button !== 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-
-      // Convert pixel position to map latlng
+      e.preventDefault(); e.stopPropagation();
       const rect = container.getBoundingClientRect();
       const point = L.point(e.clientX - rect.left, e.clientY - rect.top);
       startLatLngRef.current = map.containerPointToLatLng(point);
       activeRef.current = true;
 
-      // Create the initial zero-size rectangle
-      if (rectRef.current) map.removeLayer(rectRef.current);
-      const ll = startLatLngRef.current;
-      rectRef.current = L.rectangle(
-        [[ll.lat, ll.lng], [ll.lat, ll.lng]],
-        { color: '#10b981', weight: 2, fillOpacity: 0.15, dashArray: '6 4' }
-      ).addTo(map);
+      if (rectRef.current)   { map.removeLayer(rectRef.current);   rectRef.current = null; }
+      if (circleRef.current) { map.removeLayer(circleRef.current); circleRef.current = null; }
+
+      if (shape === 'rectangle') {
+        const ll = startLatLngRef.current;
+        rectRef.current = L.rectangle([[ll.lat, ll.lng], [ll.lat, ll.lng]], {
+          color: '#10b981', weight: 2, fillOpacity: 0.15, dashArray: '6 4'
+        }).addTo(map);
+      } else {
+        circleRef.current = L.circle(startLatLngRef.current, {
+          radius: 1, color: '#10b981', weight: 2, fillOpacity: 0.15, dashArray: '6 4'
+        }).addTo(map);
+      }
     }
 
     function onMouseMove(e: MouseEvent) {
-      if (!activeRef.current || !startLatLngRef.current || !rectRef.current) return;
+      if (!activeRef.current || !startLatLngRef.current) return;
       e.preventDefault();
-
       const rect = container.getBoundingClientRect();
       const point = L.point(e.clientX - rect.left, e.clientY - rect.top);
       const current = map.containerPointToLatLng(point);
       const s = startLatLngRef.current;
 
-      rectRef.current.setBounds([
-        [Math.min(s.lat, current.lat), Math.min(s.lng, current.lng)],
-        [Math.max(s.lat, current.lat), Math.max(s.lng, current.lng)],
-      ]);
+      if (shape === 'rectangle' && rectRef.current) {
+        rectRef.current.setBounds([
+          [Math.min(s.lat, current.lat), Math.min(s.lng, current.lng)],
+          [Math.max(s.lat, current.lat), Math.max(s.lng, current.lng)],
+        ]);
+      } else if (shape === 'circle' && circleRef.current) {
+        const radiusMeters = s.distanceTo(current);
+        circleRef.current.setLatLng(s);
+        circleRef.current.setRadius(radiusMeters);
+      }
     }
 
     function onMouseUp(e: MouseEvent) {
       if (!activeRef.current || !startLatLngRef.current) return;
       e.preventDefault();
-
       const rect = container.getBoundingClientRect();
       const point = L.point(e.clientX - rect.left, e.clientY - rect.top);
       const end = map.containerPointToLatLng(point);
       const s = startLatLngRef.current;
-
       activeRef.current = false;
       startLatLngRef.current = null;
 
-      const min_lat = Math.min(s.lat, end.lat);
-      const max_lat = Math.max(s.lat, end.lat);
-      const min_lon = Math.min(s.lng, end.lng);
-      const max_lon = Math.max(s.lng, end.lng);
+      let min_lat: number, max_lat: number, min_lon: number, max_lon: number;
 
-      // Keep the drawn rectangle visible
-      if (rectRef.current) {
-        rectRef.current.setStyle({ dashArray: '', fillOpacity: 0.1 });
+      if (shape === 'rectangle') {
+        min_lat = Math.min(s.lat, end.lat);
+        max_lat = Math.max(s.lat, end.lat);
+        min_lon = Math.min(s.lng, end.lng);
+        max_lon = Math.max(s.lng, end.lng);
+        if (rectRef.current) rectRef.current.setStyle({ dashArray: '', fillOpacity: 0.1 });
+      } else {
+        // Circle → convert to bounding box
+        const radiusMeters = s.distanceTo(end);
+        // 1 degree lat ≈ 111320m
+        const deltaLat = radiusMeters / 111320;
+        const deltaLon = radiusMeters / (111320 * Math.cos(s.lat * Math.PI / 180));
+        min_lat = s.lat - deltaLat;
+        max_lat = s.lat + deltaLat;
+        min_lon = s.lng - deltaLon;
+        max_lon = s.lng + deltaLon;
+        if (circleRef.current) circleRef.current.setStyle({ dashArray: '', fillOpacity: 0.1 });
       }
 
       const latSpan = max_lat - min_lat;
       const lonSpan = max_lon - min_lon;
 
       if (latSpan < 0.02 || lonSpan < 0.02) {
-        if (rectRef.current) { map.removeLayer(rectRef.current); rectRef.current = null; }
+        if (rectRef.current)   { map.removeLayer(rectRef.current);   rectRef.current = null; }
+        if (circleRef.current) { map.removeLayer(circleRef.current); circleRef.current = null; }
         onCancel();
         return;
       }
@@ -140,19 +158,18 @@ const RectDrawHandler: React.FC<RectDrawProps> = ({ mode, onCommit, onCancel }) 
       onCommit({ min_lat, max_lat, min_lon, max_lon });
     }
 
-    // Attach to native DOM — capture phase so we get it before Leaflet
     container.addEventListener('mousedown', onMouseDown, true);
     container.addEventListener('mousemove', onMouseMove, true);
-    container.addEventListener('mouseup', onMouseUp, true);
+    container.addEventListener('mouseup',   onMouseUp,   true);
 
     return () => {
       container.removeEventListener('mousedown', onMouseDown, true);
       container.removeEventListener('mousemove', onMouseMove, true);
-      container.removeEventListener('mouseup', onMouseUp, true);
+      container.removeEventListener('mouseup',   onMouseUp,   true);
     };
-  }, [mode, map, onCommit, onCancel]);
+  }, [mode, shape, map, onCommit, onCancel]);
 
-  return null; // No React-rendered elements — Leaflet layer is added imperatively
+  return null;
 };
 
 
@@ -179,14 +196,24 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
 
   const [drawMode, setDrawMode] = useState<DrawMode>('idle');
   const [areaName, setAreaName] = useState(globalBBox?.area_name ?? '');
-  const [startDate, setStartDate] = useState('2024-01-01');
-  const [endDate, setEndDate] = useState('2024-12-31');
+  const [season, setSeason] = useState('summer_2024');
+  const [seasons, setSeasons] = useState<{ key: string; label: string }[]>([]);
+  const [geminiAvailable, setGeminiAvailable] = useState(false);
+  const [geminiSummary, setGeminiSummary] = useState<string | null>(null);
+  const [geminiLoading, setGeminiLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [sizeError, setSizeError] = useState('');
   const [activeLayer, setActiveLayer] = useState<Layer>('temperature');
   const [selectedCell, setSelectedCell] = useState<Record<string, unknown> | null>(null);
   const [selectedRec, setSelectedRec] = useState<Record<string, unknown> | null>(null);
+  const [drawShape, setDrawShape] = useState<'rectangle' | 'circle'>('rectangle');
+
+  // Load seasons and Gemini status on mount
+  useEffect(() => {
+    fetchSeasons().then(setSeasons).catch(() => {});
+    fetchGeminiStatus().then(s => setGeminiAvailable(s.available)).catch(() => {});
+  }, []);
 
   const startDrawing = () => {
     setDrawMode('drawing');
@@ -232,20 +259,45 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
     setLoading(true);
     setError('');
     setGlobalResult(null);
+    setGeminiSummary(null);
     try {
       const res = await axios.post(`${BASE}/api/analyze/area`, {
-        ...bbox,
-        start_date: startDate,
-        end_date: endDate,
+        min_lat: bbox.min_lat,
+        max_lat: bbox.max_lat,
+        min_lon: bbox.min_lon,
+        max_lon: bbox.max_lon,
+        season,
         grid_size: 15,
         area_name: areaName || 'Custom Area',
       }, { timeout: 180000 });
-      // Store area_name inside bbox so sidebar shows it
       setGlobalBBox({ ...bbox, area_name: areaName || 'Custom Area' });
       setGlobalResult(res.data);
+
+      // Fire Gemini area summary in background (non-blocking)
+      if (geminiAvailable) {
+        setGeminiLoading(true);
+        const stats = res.data.statistics ?? {};
+        const topRecs = (res.data.recommendations?.features ?? [])
+          .slice(0, 3)
+          .map((f: { properties: Record<string, unknown> }) => f.properties);
+        const seasonObj = seasons.find(s => s.key === season);
+        fetchGeminiAreaSummary({
+          area_name: areaName || 'Custom Area',
+          season_label: seasonObj?.label ?? season,
+          avg_temp: stats.avg_temperature ?? 0,
+          max_temp: stats.max_temperature ?? 0,
+          avg_ndvi: stats.avg_ndvi ?? 0,
+          hotspot_count: stats.hotspot_count ?? 0,
+          total_grids: stats.total_grids ?? 0,
+          land_cover_distribution: stats.land_cover_distribution ?? {},
+          top_recommendations: topRecs,
+        }).then(r => { if (r.available) setGeminiSummary(r.summary); })
+          .catch(() => {})
+          .finally(() => setGeminiLoading(false));
+      }
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })
-        ?.response?.data?.error ?? 'Analysis failed. Try a different area or date range.';
+        ?.response?.data?.error ?? 'Analysis failed. Try a different area or season.';
       setError(msg);
     } finally {
       setLoading(false);
@@ -360,8 +412,30 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
 
       {/* Controls row */}
       <div className="flex flex-wrap items-end gap-4">
-        {/* Draw / Clear buttons */}
+        {/* Shape selector + draw/clear buttons */}
         <div className="flex items-center gap-2">
+          {/* Shape toggle */}
+          <div className="flex items-center bg-white/5 border border-white/10 rounded-lg p-1 gap-1">
+            <button
+              onClick={() => setDrawShape('rectangle')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                drawShape === 'rectangle'
+                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                  : 'text-white/40 hover:text-white'
+              }`}>
+              <Square size={13} /> Rectangle
+            </button>
+            <button
+              onClick={() => setDrawShape('circle')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                drawShape === 'circle'
+                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                  : 'text-white/40 hover:text-white'
+              }`}>
+              <Circle size={13} /> Circle
+            </button>
+          </div>
+
           <button onClick={startDrawing} disabled={drawMode === 'drawing' || loading}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all border ${
               drawMode === 'drawing'
@@ -372,7 +446,10 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
             }`}>
             {drawMode === 'drawing'
               ? <><MousePointer size={15} className="animate-bounce" /> Click &amp; drag on map...</>
-              : <><Square size={15} /> Draw Rectangle</>}
+              : drawShape === 'rectangle'
+              ? <><Square size={15} /> Draw Rectangle</>
+              : <><Circle size={15} /> Draw Circle</>
+            }
           </button>
 
           {(bbox || drawMode === 'drawing') && (
@@ -390,14 +467,17 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
             className="bg-[#0d1526] border border-white/10 text-white text-sm rounded-lg px-3 py-2 w-48 focus:outline-none focus:border-emerald-500/50" />
         </div>
         <div>
-          <label className="text-xs text-white/40 block mb-1">Start Date</label>
-          <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)}
-            className="bg-[#0d1526] border border-white/10 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500/50" />
-        </div>
-        <div>
-          <label className="text-xs text-white/40 block mb-1">End Date</label>
-          <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)}
-            className="bg-[#0d1526] border border-white/10 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500/50" />
+          <label className="text-xs text-white/40 block mb-1">Season / Period</label>
+          <select value={season} onChange={e => setSeason(e.target.value)}
+            className="bg-[#0d1526] border border-white/10 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500/50 min-w-[200px]">
+            {seasons.length > 0
+              ? seasons.map(s => <option key={s.key} value={s.key}>{s.label}</option>)
+              : <option value="summer_2024">Summer 2024 (Mar–May)</option>
+            }
+          </select>
+          <div className="text-xs text-white/30 mt-1">
+            Satellites average over the selected season
+          </div>
         </div>
         <button onClick={runAnalysis} disabled={!bbox || loading}
           className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all ${
@@ -418,6 +498,23 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
       </div>
 
       {error && <ErrorBanner message={error} />}
+
+      {/* Gemini AI Area Summary */}
+      {(geminiLoading || geminiSummary) && (
+        <div className="bg-purple-500/10 border border-purple-500/30 rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Brain size={16} className="text-purple-400" />
+            <span className="text-sm font-semibold text-purple-400">Gemini AI Analysis</span>
+            {geminiLoading && <Loader size={13} className="animate-spin text-purple-400 ml-1" />}
+          </div>
+          {geminiLoading && !geminiSummary && (
+            <div className="text-xs text-white/40 italic">Generating AI analysis of your area...</div>
+          )}
+          {geminiSummary && (
+            <p className="text-sm text-white/80 leading-relaxed">{geminiSummary}</p>
+          )}
+        </div>
+      )}
 
       {sizeError && (
         <div className="bg-amber-500/10 border border-amber-500/40 rounded-xl p-4 flex items-start gap-3">
@@ -480,7 +577,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
                 padding: '6px 16px', borderRadius: 20, fontSize: 12, fontWeight: 600,
                 pointerEvents: 'none', whiteSpace: 'nowrap',
               }}>
-                ✦ Click and hold · Drag · Release to finish
+                ✦ Click and hold · Drag to {drawShape === 'circle' ? 'set radius' : 'cover area'} · Release to finish
               </div>
             )}
             <MapContainer center={[20, 0]} zoom={2} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
@@ -490,7 +587,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
               />
 
               {/* Custom draw handler — raw DOM events, no library */}
-              <RectDrawHandler mode={drawMode} onCommit={handleCommit} onCancel={handleCancel} />
+              <RectDrawHandler mode={drawMode} shape={drawShape} onCommit={handleCommit} onCancel={handleCancel} />
 
               {/* Analysis layers */}
               {result && activeLayer === 'temperature' && (
@@ -583,13 +680,16 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
             <div className="bg-[#0d1526] border border-white/10 rounded-xl p-6 text-center">
               <div className="text-3xl mb-3">🌍</div>
               <div className="text-sm font-semibold text-white mb-2">
-                {drawMode === 'drawing' ? 'Click and hold, then drag' : 'Click "Draw Rectangle" to begin'}
+                {drawMode === 'drawing'
+                  ? `Click and hold, then drag to draw ${drawShape}`
+                  : 'Select a shape and draw on the map'}
               </div>
               <div className="text-xs text-white/40 leading-relaxed">
                 {drawMode === 'drawing'
-                  ? 'Map panning is locked. Click and hold anywhere, drag to your area, then release.'
-                  : 'Works for any city, any country. Tokyo, Lagos, São Paulo — worldwide coverage.'
-                }
+                  ? drawShape === 'circle'
+                    ? 'Click the center point, drag outward to set the radius, release to confirm.'
+                    : 'Click a corner, drag diagonally to cover your area, release to confirm.'
+                  : 'Rectangle or Circle — works for any city anywhere on Earth.'}
               </div>
             </div>
           )}
@@ -646,8 +746,13 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
             </div>
             <div>
               <div className="text-base font-bold text-white">Green Space Suitability Assessment</div>
-              <div className="text-xs text-white/40">
-                Weighted spatial scoring from satellite-measured LST, NDVI and land cover · Not AI prediction
+              <div className="text-xs text-white/40 flex items-center gap-2">
+                Weighted spatial scoring from satellite LST, NDVI and land cover
+                {geminiAvailable && (
+                  <span className="bg-purple-500/20 border border-purple-500/30 text-purple-400 px-2 py-0.5 rounded text-xs flex items-center gap-1">
+                    <Brain size={10} /> Gemini AI enhanced
+                  </span>
+                )}
               </div>
             </div>
           </div>
