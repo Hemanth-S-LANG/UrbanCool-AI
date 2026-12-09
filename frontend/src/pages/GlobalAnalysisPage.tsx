@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { MapContainer, TileLayer, GeoJSON, Rectangle, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, GeoJSON, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import {
   Globe, Thermometer, Leaf, Map as MapIcon, Sparkles,
@@ -60,71 +60,126 @@ interface RectDrawProps {
   onCancel: () => void;
 }
 
+// ─── Draw component: attaches raw DOM listeners directly to map container ─────
+// Uses mousedown → mousemove → mouseup on the native DOM element.
+// Map drag is disabled while drawing so there is zero conflict.
+interface RectDrawProps {
+  mode: DrawMode;
+  onCommit: (bbox: BBox) => void;
+  onCancel: () => void;
+}
+
 const RectDrawHandler: React.FC<RectDrawProps> = ({ mode, onCommit, onCancel }) => {
-  const startRef = useRef<L.LatLng | null>(null);
-  const [preview, setPreview] = useState<[[number, number], [number, number]] | null>(null);
+  const map = useMapEvents({}); // just to get the map instance
+  const rectRef = useRef<L.Rectangle | null>(null);
+  const startLatLngRef = useRef<L.LatLng | null>(null);
+  const activeRef = useRef(false); // true while mouse is held down
 
-  useMapEvents({
-    mousedown(e) {
-      if (mode !== 'drawing') return;
-      startRef.current = e.latlng;
-    },
-    mousemove(e) {
-      if (mode !== 'drawing' || !startRef.current) return;
-      const s = startRef.current;
-      setPreview([
-        [Math.min(s.lat, e.latlng.lat), Math.min(s.lng, e.latlng.lng)],
-        [Math.max(s.lat, e.latlng.lat), Math.max(s.lng, e.latlng.lng)],
+  useEffect(() => {
+    const container = map.getContainer();
+
+    if (mode !== 'drawing') {
+      // Re-enable everything and clean up
+      map.dragging.enable();
+      map.doubleClickZoom.enable();
+      map.scrollWheelZoom.enable();
+      container.style.cursor = '';
+      if (rectRef.current) { map.removeLayer(rectRef.current); rectRef.current = null; }
+      startLatLngRef.current = null;
+      activeRef.current = false;
+      return;
+    }
+
+    // Disable map interactions so they don't compete
+    map.dragging.disable();
+    map.doubleClickZoom.disable();
+    container.style.cursor = 'crosshair';
+
+    function onMouseDown(e: MouseEvent) {
+      // left button only
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      // Convert pixel position to map latlng
+      const rect = container.getBoundingClientRect();
+      const point = L.point(e.clientX - rect.left, e.clientY - rect.top);
+      startLatLngRef.current = map.containerPointToLatLng(point);
+      activeRef.current = true;
+
+      // Create the initial zero-size rectangle
+      if (rectRef.current) map.removeLayer(rectRef.current);
+      rectRef.current = L.rectangle(
+        [startLatLngRef.current, startLatLngRef.current],
+        { color: '#10b981', weight: 2, fillOpacity: 0.15, dashArray: '6 4' }
+      ).addTo(map);
+    }
+
+    function onMouseMove(e: MouseEvent) {
+      if (!activeRef.current || !startLatLngRef.current || !rectRef.current) return;
+      e.preventDefault();
+
+      const rect = container.getBoundingClientRect();
+      const point = L.point(e.clientX - rect.left, e.clientY - rect.top);
+      const current = map.containerPointToLatLng(point);
+      const s = startLatLngRef.current;
+
+      rectRef.current.setBounds([
+        [Math.min(s.lat, current.lat), Math.min(s.lng, current.lng)],
+        [Math.max(s.lat, current.lat), Math.max(s.lng, current.lng)],
       ]);
-    },
-    mouseup(e) {
-      if (mode !== 'drawing' || !startRef.current) return;
-      const s = startRef.current;
-      const min_lat = Math.min(s.lat, e.latlng.lat);
-      const max_lat = Math.max(s.lat, e.latlng.lat);
-      const min_lon = Math.min(s.lng, e.latlng.lng);
-      const max_lon = Math.max(s.lng, e.latlng.lng);
+    }
 
-      startRef.current = null;
-      setPreview(null);
+    function onMouseUp(e: MouseEvent) {
+      if (!activeRef.current || !startLatLngRef.current) return;
+      e.preventDefault();
+
+      const rect = container.getBoundingClientRect();
+      const point = L.point(e.clientX - rect.left, e.clientY - rect.top);
+      const end = map.containerPointToLatLng(point);
+      const s = startLatLngRef.current;
+
+      activeRef.current = false;
+      startLatLngRef.current = null;
+
+      const min_lat = Math.min(s.lat, end.lat);
+      const max_lat = Math.max(s.lat, end.lat);
+      const min_lon = Math.min(s.lng, end.lng);
+      const max_lon = Math.max(s.lng, end.lng);
+
+      // Keep the drawn rectangle visible
+      if (rectRef.current) {
+        rectRef.current.setStyle({ dashArray: '', fillOpacity: 0.1 });
+      }
 
       const latSpan = max_lat - min_lat;
       const lonSpan = max_lon - min_lon;
 
       if (latSpan < 0.02 || lonSpan < 0.02) {
+        if (rectRef.current) { map.removeLayer(rectRef.current); rectRef.current = null; }
         onCancel();
         return;
       }
+
       onCommit({ min_lat, max_lat, min_lon, max_lon });
-    },
-  });
-
-  // Reset preview when mode becomes idle
-  useEffect(() => {
-    if (mode === 'idle') {
-      startRef.current = null;
-      setPreview(null);
     }
-  }, [mode]);
 
-  if (!preview) return null;
-  return (
-    <Rectangle
-      bounds={preview}
-      pathOptions={{ color: '#10b981', weight: 2, fillOpacity: 0.15, dashArray: '6 4' }}
-    />
-  );
+    // Attach to native DOM — capture phase so we get it before Leaflet
+    container.addEventListener('mousedown', onMouseDown, true);
+    container.addEventListener('mousemove', onMouseMove, true);
+    container.addEventListener('mouseup', onMouseUp, true);
+
+    return () => {
+      container.removeEventListener('mousedown', onMouseDown, true);
+      container.removeEventListener('mousemove', onMouseMove, true);
+      container.removeEventListener('mouseup', onMouseUp, true);
+    };
+  }, [mode, map, onCommit, onCancel]);
+
+  return null; // No React-rendered elements — Leaflet layer is added imperatively
 };
 
-// ─── Cursor control ───────────────────────────────────────────────────────────
-const CursorController: React.FC<{ drawing: boolean }> = ({ drawing }) => {
-  const map = useMapEvents({});
-  useEffect(() => {
-    const container = map.getContainer();
-    container.style.cursor = drawing ? 'crosshair' : '';
-  }, [drawing, map]);
-  return null;
-};
+
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 export const GlobalAnalysisPage: React.FC = () => {
@@ -270,9 +325,10 @@ export const GlobalAnalysisPage: React.FC = () => {
           <div>
             <div className="text-sm font-semibold text-blue-400 mb-1">How to use</div>
             <div className="text-xs text-white/60 leading-relaxed">
-              Click <strong className="text-white">Draw Rectangle</strong> below, then
-              <strong className="text-white"> click and drag on the map</strong> to select any area on Earth.
-              Release to confirm. Set a date range, then click <strong className="text-white">Run Analysis</strong>.
+              1. Click <strong className="text-white">Draw Rectangle</strong> below.<br/>
+              2. <strong className="text-white">Click and hold</strong> anywhere on the map — map panning is locked while drawing.<br/>
+              3. <strong className="text-white">Drag</strong> to cover your city or area.<br/>
+              4. <strong className="text-white">Release</strong> to confirm. Then click <strong className="text-white">Run Analysis</strong>.
             </div>
           </div>
         </div>
@@ -426,24 +482,26 @@ export const GlobalAnalysisPage: React.FC = () => {
             </div>
           )}
 
-          <div style={{ height: 500 }}>
+          <div style={{ height: 500, position: 'relative' }}>
+            {/* Drawing mode overlay hint */}
+            {drawMode === 'drawing' && (
+              <div style={{
+                position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)',
+                zIndex: 1000, background: 'rgba(16,185,129,0.9)', color: 'white',
+                padding: '6px 16px', borderRadius: 20, fontSize: 12, fontWeight: 600,
+                pointerEvents: 'none', whiteSpace: 'nowrap',
+              }}>
+                ✦ Click and hold · Drag · Release to finish
+              </div>
+            )}
             <MapContainer center={[20, 0]} zoom={2} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
               <TileLayer
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               />
 
-              {/* Custom draw handler — no third-party library */}
-              <CursorController drawing={drawMode === 'drawing'} />
+              {/* Custom draw handler — raw DOM events, no library */}
               <RectDrawHandler mode={drawMode} onCommit={handleCommit} onCancel={handleCancel} />
-
-              {/* Committed selection rectangle */}
-              {bboxBounds && !result && (
-                <Rectangle
-                  bounds={bboxBounds}
-                  pathOptions={{ color: '#10b981', weight: 2, fillOpacity: 0.1 }}
-                />
-              )}
 
               {/* Analysis layers */}
               {result && activeLayer === 'temperature' && (
@@ -536,12 +594,13 @@ export const GlobalAnalysisPage: React.FC = () => {
             <div className="bg-[#0d1526] border border-white/10 rounded-xl p-6 text-center">
               <div className="text-3xl mb-3">🌍</div>
               <div className="text-sm font-semibold text-white mb-2">
-                {drawMode === 'drawing' ? 'Click and drag on the map' : 'Click "Draw Rectangle" to begin'}
+                {drawMode === 'drawing' ? 'Double-click on map to start' : 'Click "Draw Rectangle" to begin'}
               </div>
               <div className="text-xs text-white/40 leading-relaxed">
                 {drawMode === 'drawing'
-                  ? 'Hold the mouse button and drag to cover the city area you want to analyse.'
-                  : 'Works for any city, any country. Tokyo, Lagos, São Paulo — worldwide coverage.'}
+                  ? '1. Double-click to set the start corner\n2. Move your mouse — rectangle previews live\n3. Release mouse button to confirm'
+                  : 'Works for any city, any country. Tokyo, Lagos, São Paulo — worldwide coverage.'
+                }
               </div>
             </div>
           )}
