@@ -109,8 +109,9 @@ const RectDrawHandler: React.FC<RectDrawProps> = ({ mode, onCommit, onCancel }) 
 
       // Create the initial zero-size rectangle
       if (rectRef.current) map.removeLayer(rectRef.current);
+      const ll = startLatLngRef.current;
       rectRef.current = L.rectangle(
-        [startLatLngRef.current, startLatLngRef.current],
+        [[ll.lat, ll.lng], [ll.lat, ll.lng]],
         { color: '#10b981', weight: 2, fillOpacity: 0.15, dashArray: '6 4' }
       ).addTo(map);
     }
@@ -298,10 +299,6 @@ export const GlobalAnalysisPage: React.FC = () => {
         .sort((a, b) => b[1] - a[1])
         .map(([k, v]) => ({ name: k, value: v, color: LC_COLORS[k] ?? '#aaa' }))
     : [];
-
-  const bboxBounds: [[number, number], [number, number]] | null = bbox
-    ? [[bbox.min_lat, bbox.min_lon], [bbox.max_lat, bbox.max_lon]]
-    : null;
 
   const dataModeBadge = result?.data_mode === 'live'
     ? '🛰 Live GEE Data'
@@ -594,11 +591,11 @@ export const GlobalAnalysisPage: React.FC = () => {
             <div className="bg-[#0d1526] border border-white/10 rounded-xl p-6 text-center">
               <div className="text-3xl mb-3">🌍</div>
               <div className="text-sm font-semibold text-white mb-2">
-                {drawMode === 'drawing' ? 'Double-click on map to start' : 'Click "Draw Rectangle" to begin'}
+                {drawMode === 'drawing' ? 'Click and hold, then drag' : 'Click "Draw Rectangle" to begin'}
               </div>
               <div className="text-xs text-white/40 leading-relaxed">
                 {drawMode === 'drawing'
-                  ? '1. Double-click to set the start corner\n2. Move your mouse — rectangle previews live\n3. Release mouse button to confirm'
+                  ? 'Map panning is locked. Click and hold anywhere, drag to your area, then release.'
                   : 'Works for any city, any country. Tokyo, Lagos, São Paulo — worldwide coverage.'
                 }
               </div>
