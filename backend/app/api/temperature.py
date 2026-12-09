@@ -1,8 +1,13 @@
 from fastapi import APIRouter, Query
-from app.services.sample_data import generate_temperature_grid, classify_heat_risk
+from app.services.sample_data import generate_temperature_grid
 from app.services.gee_service import fetch_lst_grid, get_gee_status
+import time
 
 router = APIRouter(prefix="/api/temperature", tags=["Temperature"])
+
+# Cache per (start_date, end_date) key — TTL 10 minutes
+_heatmap_cache: dict = {}
+_CACHE_TTL = 600
 
 
 def _to_geojson(grids, data_mode="sample"):
@@ -22,11 +27,31 @@ def _to_geojson(grids, data_mode="sample"):
                 "date_range": g.get("date_range", ""),
             }
         })
-    return {
-        "type": "FeatureCollection",
-        "features": features,
-        "data_mode": data_mode,
-    }
+    return {"type": "FeatureCollection", "features": features, "data_mode": data_mode}
+
+
+def _get_grids(start_date: str, end_date: str):
+    """Return grids from cache, GEE, or sample — in that order."""
+    cache_key = f"{start_date}_{end_date}"
+    now = time.time()
+
+    if cache_key in _heatmap_cache:
+        entry = _heatmap_cache[cache_key]
+        if now - entry["ts"] < _CACHE_TTL:
+            return entry["grids"], entry["mode"]
+
+    # Try live GEE
+    gee_status = get_gee_status()
+    if gee_status["connected"]:
+        live = fetch_lst_grid(start_date, end_date)
+        if live:
+            _heatmap_cache[cache_key] = {"grids": live, "mode": "live", "ts": now}
+            return live, "live"
+
+    # Fallback to sample
+    grids = generate_temperature_grid()
+    _heatmap_cache[cache_key] = {"grids": grids, "mode": "sample", "ts": now}
+    return grids, "sample"
 
 
 @router.get("/heatmap/{analysis_id}")
@@ -35,17 +60,8 @@ def get_temperature_heatmap(
     start_date: str = Query("2024-03-01"),
     end_date: str = Query("2024-05-30"),
 ):
-    # Try live GEE first
-    gee_status = get_gee_status()
-    if gee_status["connected"]:
-        live_grids = fetch_lst_grid(start_date, end_date)
-        if live_grids:
-            return _to_geojson(live_grids, data_mode="live")
-
-    # Fallback to sample
-    seed = analysis_id if analysis_id > 0 else 42
-    grids = generate_temperature_grid(seed=seed)
-    return _to_geojson(grids, data_mode="sample")
+    grids, mode = _get_grids(start_date, end_date)
+    return _to_geojson(grids, data_mode=mode)
 
 
 @router.get("/statistics/{analysis_id}")
@@ -54,20 +70,7 @@ def get_temperature_statistics(
     start_date: str = Query("2024-03-01"),
     end_date: str = Query("2024-05-30"),
 ):
-    # Try live GEE first
-    gee_status = get_gee_status()
-    grids = None
-    data_mode = "sample"
-
-    if gee_status["connected"]:
-        grids = fetch_lst_grid(start_date, end_date)
-        if grids:
-            data_mode = "live"
-
-    if not grids:
-        seed = analysis_id if analysis_id > 0 else 42
-        grids = generate_temperature_grid(seed=seed)
-
+    grids, mode = _get_grids(start_date, end_date)
     temps = [g["surface_temperature"] for g in grids]
     risk_counts = {"low": 0, "moderate": 0, "high": 0, "very_high": 0}
     for g in grids:
@@ -78,17 +81,17 @@ def get_temperature_statistics(
         b = f"{int(t)}-{int(t)+1}°C"
         buckets[b] = buckets.get(b, 0) + 1
     dist = [{"range": k, "count": v} for k, v in sorted(buckets.items())]
-
     avg = sum(temps) / len(temps)
+
     return {
         "analysis_id": analysis_id,
-        "data_mode": data_mode,
+        "data_mode": mode,
         "avg_temperature": round(avg, 2),
         "max_temperature": round(max(temps), 2),
         "min_temperature": round(min(temps), 2),
-        "std_deviation": round((sum((t - avg)**2 for t in temps) / len(temps))**0.5, 2),
+        "std_deviation": round((sum((t-avg)**2 for t in temps)/len(temps))**0.5, 2),
         "risk_distribution": risk_counts,
         "temperature_distribution": dist,
         "total_grids": len(grids),
-        "note": "LST (Land Surface Temperature) differs from air temperature experienced by humans.",
+        "note": "LST is not equivalent to air temperature.",
     }
