@@ -9,34 +9,9 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 import axios from 'axios';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
+import type { BBox, AnalysisResult } from '../types';
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
-
-interface BBox { min_lat: number; max_lat: number; min_lon: number; max_lon: number }
-
-interface AnalysisResult {
-  data_mode: string;
-  area_name: string;
-  bbox: BBox;
-  statistics: {
-    total_grids: number;
-    avg_temperature: number;
-    max_temperature: number;
-    min_temperature: number;
-    avg_ndvi: number;
-    risk_distribution: Record<string, number>;
-    hotspot_count: number;
-    land_cover_distribution: Record<string, number>;
-    recommendation_count: number;
-  };
-  temperature_layer: GeoJSON.FeatureCollection;
-  vegetation_layer: GeoJSON.FeatureCollection;
-  landcover_layer: GeoJSON.FeatureCollection;
-  recommendations: GeoJSON.FeatureCollection & {
-    note: string;
-    methodology: Record<string, unknown>;
-  };
-}
 
 const HEAT_COLORS: Record<string, string> = {
   low: '#6ee7b7', moderate: '#fde047', high: '#f97316', very_high: '#dc2626',
@@ -183,14 +158,30 @@ const RectDrawHandler: React.FC<RectDrawProps> = ({ mode, onCommit, onCancel }) 
 
 
 // ─── Main page ────────────────────────────────────────────────────────────────
-export const GlobalAnalysisPage: React.FC = () => {
+interface GlobalAnalysisPageProps {
+  globalBBox: BBox | null;
+  setGlobalBBox: (b: BBox | null) => void;
+  globalResult: AnalysisResult | null;
+  setGlobalResult: (r: AnalysisResult | null) => void;
+  clearGlobal: () => void;
+}
+
+export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
+  globalBBox,
+  setGlobalBBox,
+  globalResult,
+  setGlobalResult,
+  clearGlobal,
+}) => {
+  // Use global state — bbox and result persist when navigating away
+  const bbox = globalBBox;
+  const result = globalResult;
+
   const [drawMode, setDrawMode] = useState<DrawMode>('idle');
-  const [bbox, setBBox] = useState<BBox | null>(null);
-  const [areaName, setAreaName] = useState('');
+  const [areaName, setAreaName] = useState(globalBBox?.area_name ?? '');
   const [startDate, setStartDate] = useState('2024-01-01');
   const [endDate, setEndDate] = useState('2024-12-31');
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState('');
   const [sizeError, setSizeError] = useState('');
   const [activeLayer, setActiveLayer] = useState<Layer>('temperature');
@@ -198,27 +189,26 @@ export const GlobalAnalysisPage: React.FC = () => {
   const [selectedRec, setSelectedRec] = useState<Record<string, unknown> | null>(null);
 
   const startDrawing = () => {
-    setBBox(null);
-    setResult(null);
+    setDrawMode('drawing');
     setError('');
     setSizeError('');
     setSelectedCell(null);
-    setDrawMode('drawing');
   };
 
   const clearArea = () => {
-    setBBox(null);
-    setResult(null);
+    clearGlobal();
+    setDrawMode('idle');
     setError('');
     setSizeError('');
-    setDrawMode('idle');
+    setSelectedCell(null);
+    setAreaName('');
   };
 
   const handleCommit = useCallback((b: BBox) => {
     const latSpan = b.max_lat - b.min_lat;
     const lonSpan = b.max_lon - b.min_lon;
     if (latSpan < 0.02 || lonSpan < 0.02) {
-      setSizeError('Area too small. Draw a bigger rectangle — at least a city district (~5 km × 5 km). Hold and drag further before releasing.');
+      setSizeError('Area too small. Draw a bigger rectangle — at least a city district (~5 km × 5 km).');
       setDrawMode('idle');
       return;
     }
@@ -228,12 +218,12 @@ export const GlobalAnalysisPage: React.FC = () => {
       return;
     }
     setSizeError('');
-    setBBox(b);
+    setGlobalBBox({ ...b, area_name: areaName || 'Custom Area' });
     setDrawMode('idle');
-  }, []);
+  }, [areaName, setGlobalBBox]);
 
   const handleCancel = useCallback(() => {
-    setSizeError('Area too small — hold the mouse button and drag further before releasing.');
+    setSizeError('Area too small — drag further before releasing.');
     setDrawMode('idle');
   }, []);
 
@@ -241,7 +231,7 @@ export const GlobalAnalysisPage: React.FC = () => {
     if (!bbox) return;
     setLoading(true);
     setError('');
-    setResult(null);
+    setGlobalResult(null);
     try {
       const res = await axios.post(`${BASE}/api/analyze/area`, {
         ...bbox,
@@ -250,7 +240,9 @@ export const GlobalAnalysisPage: React.FC = () => {
         grid_size: 15,
         area_name: areaName || 'Custom Area',
       }, { timeout: 180000 });
-      setResult(res.data);
+      // Store area_name inside bbox so sidebar shows it
+      setGlobalBBox({ ...bbox, area_name: areaName || 'Custom Area' });
+      setGlobalResult(res.data);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })
         ?.response?.data?.error ?? 'Analysis failed. Try a different area or date range.';

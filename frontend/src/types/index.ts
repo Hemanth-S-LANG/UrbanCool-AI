@@ -1,3 +1,5 @@
+/// <reference types="geojson" />
+
 export interface DashboardSummary {
   city: string;
   state: string;
@@ -83,6 +85,38 @@ export interface StudyArea {
   country: string;
   center_lat: number;
   center_lon: number;
+}
+
+export interface BBox {
+  min_lat: number;
+  max_lat: number;
+  min_lon: number;
+  max_lon: number;
+  area_name?: string;
+}
+
+export interface AnalysisResult {
+  data_mode: string;
+  area_name: string;
+  bbox: BBox;
+  statistics: {
+    total_grids: number;
+    avg_temperature: number;
+    max_temperature: number;
+    min_temperature: number;
+    avg_ndvi: number;
+    risk_distribution: Record<string, number>;
+    hotspot_count: number;
+    land_cover_distribution: Record<string, number>;
+    recommendation_count: number;
+  };
+  temperature_layer: GeoJSON.FeatureCollection;
+  vegetation_layer: GeoJSON.FeatureCollection;
+  landcover_layer: GeoJSON.FeatureCollection;
+  recommendations: GeoJSON.FeatureCollection & {
+    note: string;
+    methodology: Record<string, unknown>;
+  };
 }
 
 export type Page =

@@ -1,25 +1,39 @@
 import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet';
-import { Sparkles, TreePine } from 'lucide-react';
+import { Sparkles, TreePine, Info } from 'lucide-react';
 import { fetchRecommendations } from '../services/api';
-import type { GeoJSONCollection, GeoJSONFeature } from '../types';
+import type { GeoJSONCollection, GeoJSONFeature, AnalysisResult } from '../types';
 import { priorityColor } from '../utils/colors';
 import { PageHeader } from '../components/ui/PageHeader';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 
-export const RecommendationsPage: React.FC = () => {
+interface Props { globalResult: AnalysisResult | null }
+
+export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
   const [data, setData] = useState<GeoJSONCollection | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<string>('all');
 
+  const isGlobal = !!globalResult;
+  const areaLabel = globalResult?.area_name ?? 'Bengaluru, Karnataka';
+  const mapCenter: [number, number] = globalResult
+    ? [(globalResult.bbox.min_lat + globalResult.bbox.max_lat) / 2,
+       (globalResult.bbox.min_lon + globalResult.bbox.max_lon) / 2]
+    : [12.9716, 77.5946];
+
   useEffect(() => {
+    if (globalResult) {
+      setData(globalResult.recommendations as unknown as GeoJSONCollection);
+      setLoading(false);
+      return;
+    }
     fetchRecommendations(1)
       .then(setData)
       .catch(() => setError('Failed to load recommendations.'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [globalResult]);
 
   if (loading) return <div className="p-8"><LoadingSpinner message="Computing recommendations..." /></div>;
   if (error) return <div className="p-8"><ErrorBanner message={error} /></div>;
@@ -32,11 +46,18 @@ export const RecommendationsPage: React.FC = () => {
   return (
     <div className="p-8 space-y-6">
       <PageHeader
-        title="AI Green Space Recommendations"
-        subtitle="Priority locations for tree plantation and green-space development"
-        badge="Sample Data"
+        title="Green Space Suitability Score"
+        subtitle={`Priority locations for tree plantation · ${areaLabel}`}
+        badge={isGlobal ? `🌍 ${areaLabel}` : 'Bengaluru Default'}
         icon={<Sparkles size={20} />}
       />
+
+      {isGlobal && (
+        <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-3 flex items-center gap-3 text-xs text-emerald-400">
+          <Info size={15} />
+          Showing green space scores for your drawn area: <strong>{areaLabel}</strong>.
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-4 gap-4">
@@ -68,7 +89,7 @@ export const RecommendationsPage: React.FC = () => {
             </div>
           </div>
           <div style={{ height: 460 }}>
-            <MapContainer center={[12.9716, 77.5946]} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
+            <MapContainer center={mapCenter} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />
               {filtered.map((f: GeoJSONFeature, i: number) => {
                 const coords = f.geometry.coordinates as number[];

@@ -1,35 +1,75 @@
 import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet';
-import { Leaf } from 'lucide-react';
+import { Leaf, Info } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { fetchNDVI, fetchVegetationStats } from '../services/api';
-import type { GeoJSONCollection, VegetationStats } from '../types';
+import type { GeoJSONCollection, VegetationStats, AnalysisResult, BBox } from '../types';
 import { ndviColor } from '../utils/colors';
 import { PageHeader } from '../components/ui/PageHeader';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 
-export const VegetationPage: React.FC = () => {
+interface Props {
+  globalResult: AnalysisResult | null;
+  globalBBox: BBox | null;
+}
+
+export const VegetationPage: React.FC<Props> = ({ globalResult }) => {
   const [geojson, setGeojson] = useState<GeoJSONCollection | null>(null);
   const [stats, setStats] = useState<VegetationStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const isGlobal = !!globalResult;
+  const areaLabel = globalResult?.area_name ?? 'Bengaluru, Karnataka';
+  const mapCenter: [number, number] = globalResult
+    ? [(globalResult.bbox.min_lat + globalResult.bbox.max_lat) / 2,
+       (globalResult.bbox.min_lon + globalResult.bbox.max_lon) / 2]
+    : [12.9716, 77.5946];
+
   useEffect(() => {
+    if (globalResult) {
+      setGeojson(globalResult.vegetation_layer as unknown as GeoJSONCollection);
+      const ndvis = globalResult.vegetation_layer.features
+        .map(f => f.properties?.ndvi as number).filter(v => v !== undefined);
+      const avg = ndvis.reduce((a, b) => a + b, 0) / (ndvis.length || 1);
+      const dense    = ndvis.filter(n => n > 0.5).length;
+      const moderate = ndvis.filter(n => n > 0.3 && n <= 0.5).length;
+      const low      = ndvis.filter(n => n > 0.1 && n <= 0.3).length;
+      const built    = ndvis.filter(n => n <= 0.1).length;
+      const total    = ndvis.length || 1;
+      setStats({
+        analysis_id: 0,
+        data_mode: globalResult.data_mode,
+        avg_ndvi: Math.round(avg * 1000) / 1000,
+        max_ndvi: Math.round(Math.max(...ndvis) * 1000) / 1000,
+        min_ndvi: Math.round(Math.min(...ndvis) * 1000) / 1000,
+        vegetation_coverage_pct: Math.round((dense + moderate) / total * 1000) / 10,
+        low_vegetation_pct:  Math.round(low   / total * 1000) / 10,
+        built_up_pct:        Math.round(built / total * 1000) / 10,
+        ndvi_distribution: [
+          { category: 'Dense Vegetation (>0.5)',  count: dense,    pct: Math.round(dense/total*1000)/10 },
+          { category: 'Moderate (0.3–0.5)',        count: moderate, pct: Math.round(moderate/total*1000)/10 },
+          { category: 'Sparse (0.1–0.3)',          count: low,      pct: Math.round(low/total*1000)/10 },
+          { category: 'Built-up / Bare (<0.1)',    count: built,    pct: Math.round(built/total*1000)/10 },
+        ],
+        total_grids: total,
+      });
+      setLoading(false);
+      return;
+    }
     Promise.all([fetchNDVI(1), fetchVegetationStats(1)])
       .then(([g, s]) => { setGeojson(g); setStats(s); })
       .catch(() => setError('Failed to load vegetation data.'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [globalResult]);
 
   if (loading) return <div className="p-8"><LoadingSpinner message="Loading vegetation data..." /></div>;
   if (error) return <div className="p-8"><ErrorBanner message={error} /></div>;
 
-  const styleFeature = (feature: GeoJSON.Feature | undefined) => ({
-    fillColor: ndviColor(feature?.properties?.ndvi as number ?? 0),
-    fillOpacity: 0.75,
-    color: 'rgba(255,255,255,0.08)',
-    weight: 0.5,
+  const styleFeature = (f: GeoJSON.Feature | undefined) => ({
+    fillColor: ndviColor(f?.properties?.ndvi as number ?? 0),
+    fillOpacity: 0.75, color: 'rgba(255,255,255,0.08)', weight: 0.5,
   });
 
   const distColors = ['#166534', '#16a34a', '#86efac', '#6b7280'];
@@ -38,10 +78,17 @@ export const VegetationPage: React.FC = () => {
     <div className="p-8 space-y-6">
       <PageHeader
         title="Vegetation & NDVI Analysis"
-        subtitle="Sentinel-2 derived NDVI · Bengaluru, Karnataka"
-        badge="Sample Data"
+        subtitle={`Sentinel-2 derived NDVI · ${areaLabel}`}
+        badge={isGlobal ? `🌍 ${areaLabel}` : 'Bengaluru Default'}
         icon={<Leaf size={20} />}
       />
+
+      {isGlobal && (
+        <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-3 flex items-center gap-3 text-xs text-emerald-400">
+          <Info size={15} />
+          Showing vegetation data for your drawn area: <strong>{areaLabel}</strong>.
+        </div>
+      )}
 
       <div className="grid grid-cols-4 gap-4">
         {[
@@ -63,10 +110,10 @@ export const VegetationPage: React.FC = () => {
             <span className="text-sm font-medium text-white">NDVI Vegetation Map</span>
           </div>
           <div style={{ height: 460 }}>
-            <MapContainer center={[12.9716, 77.5946]} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
+            <MapContainer center={mapCenter} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />
               {geojson && (
-                <GeoJSON key="ndvi" data={geojson as GeoJSON.FeatureCollection} style={styleFeature} />
+                <GeoJSON key={`ndvi-${areaLabel}`} data={geojson as GeoJSON.FeatureCollection} style={styleFeature} />
               )}
             </MapContainer>
           </div>

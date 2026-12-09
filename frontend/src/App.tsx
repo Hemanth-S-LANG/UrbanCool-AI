@@ -7,26 +7,47 @@ import { LandCoverPage } from './pages/LandCoverPage';
 import { RecommendationsPage } from './pages/RecommendationsPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { SettingsPage } from './pages/SettingsPage';
-import type { Page } from './types';
-
 import { GlobalAnalysisPage } from './pages/GlobalAnalysisPage';
-
-const PAGE_MAP: Record<Page, React.ReactNode> = {
-  overview:        <OverviewPage />,
-  global:          <GlobalAnalysisPage />,
-  heatmap:         <HeatmapPage />,
-  vegetation:      <VegetationPage />,
-  landcover:       <LandCoverPage />,
-  recommendations: <RecommendationsPage />,
-  history:         <HistoryPage />,
-  settings:        <SettingsPage />,
-};
+import type { Page, BBox, AnalysisResult } from './types';
 
 export default function App() {
   const [page, setPage] = useState<Page>('overview');
+
+  // ── Global analysis state — persists across all page navigations ──
+  const [globalBBox, setGlobalBBox] = useState<BBox | null>(null);
+  const [globalResult, setGlobalResult] = useState<AnalysisResult | null>(null);
+
+  const clearGlobal = () => {
+    setGlobalBBox(null);
+    setGlobalResult(null);
+  };
+
   return (
-    <MainLayout currentPage={page} onNavigate={setPage}>
-      {PAGE_MAP[page]}
+    <MainLayout currentPage={page} onNavigate={setPage} globalBBox={globalBBox}>
+      {page === 'overview'   && <OverviewPage />}
+      {page === 'global'     && (
+        <GlobalAnalysisPage
+          globalBBox={globalBBox}
+          setGlobalBBox={setGlobalBBox}
+          globalResult={globalResult}
+          setGlobalResult={setGlobalResult}
+          clearGlobal={clearGlobal}
+        />
+      )}
+      {page === 'heatmap'    && (
+        <HeatmapPage globalResult={globalResult} globalBBox={globalBBox} />
+      )}
+      {page === 'vegetation' && (
+        <VegetationPage globalResult={globalResult} globalBBox={globalBBox} />
+      )}
+      {page === 'landcover'  && (
+        <LandCoverPage globalResult={globalResult} globalBBox={globalBBox} />
+      )}
+      {page === 'recommendations' && (
+        <RecommendationsPage globalResult={globalResult} />
+      )}
+      {page === 'history'    && <HistoryPage />}
+      {page === 'settings'   && <SettingsPage />}
     </MainLayout>
   );
 }

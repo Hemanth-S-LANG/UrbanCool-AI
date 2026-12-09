@@ -1,25 +1,58 @@
 import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet';
-import { Map } from 'lucide-react';
+import { Map, Info } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { fetchLandCover } from '../services/api';
-import type { GeoJSONCollection, LandCoverStat } from '../types';
+import type { GeoJSONCollection, LandCoverStat, AnalysisResult, BBox } from '../types';
 import { landCoverColor } from '../utils/colors';
 import { PageHeader } from '../components/ui/PageHeader';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 
-export const LandCoverPage: React.FC = () => {
+interface Props {
+  globalResult: AnalysisResult | null;
+  globalBBox: BBox | null;
+}
+
+export const LandCoverPage: React.FC<Props> = ({ globalResult }) => {
   const [geojson, setGeojson] = useState<GeoJSONCollection | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const isGlobal = !!globalResult;
+  const areaLabel = globalResult?.area_name ?? 'Bengaluru, Karnataka';
+  const mapCenter: [number, number] = globalResult
+    ? [(globalResult.bbox.min_lat + globalResult.bbox.max_lat) / 2,
+       (globalResult.bbox.min_lon + globalResult.bbox.max_lon) / 2]
+    : [12.9716, 77.5946];
+
   useEffect(() => {
+    if (globalResult) {
+      // Build stats from land cover layer
+      const lc = globalResult.landcover_layer;
+      const counts: Record<string, number> = {};
+      lc.features.forEach(f => {
+        const c = f.properties?.land_cover_class as string;
+        if (c) counts[c] = (counts[c] ?? 0) + 1;
+      });
+      const total = lc.features.length || 1;
+      const stats: LandCoverStat[] = Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => ({
+          class: k,
+          count: v,
+          percentage: Math.round(v / total * 1000) / 10,
+          color: landCoverColor[k] ?? '#aaa',
+        }));
+      setGeojson({ ...lc, statistics: stats, data_mode: globalResult.data_mode } as unknown as GeoJSONCollection);
+      setLoading(false);
+      return;
+    }
     fetchLandCover(1)
       .then(setGeojson)
       .catch(() => setError('Failed to load land cover data.'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [globalResult]);
 
   if (loading) return <div className="p-8"><LoadingSpinner message="Loading land cover..." /></div>;
   if (error) return <div className="p-8"><ErrorBanner message={error} /></div>;
@@ -44,10 +77,17 @@ export const LandCoverPage: React.FC = () => {
     <div className="p-8 space-y-6">
       <PageHeader
         title="Land Cover Classification"
-        subtitle="Google Dynamic World · Bengaluru, Karnataka"
-        badge="Sample Data"
+        subtitle={`Google Dynamic World · ${areaLabel}`}
+        badge={isGlobal ? `🌍 ${areaLabel}` : 'Bengaluru Default'}
         icon={<Map size={20} />}
       />
+
+      {isGlobal && (
+        <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-3 flex items-center gap-3 text-xs text-emerald-400">
+          <Info size={15} />
+          Showing land cover for your drawn area: <strong>{areaLabel}</strong>.
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-[#0d1526] border border-white/10 rounded-xl overflow-hidden">
@@ -55,10 +95,10 @@ export const LandCoverPage: React.FC = () => {
             <span className="text-sm font-medium text-white">Land Cover Map</span>
           </div>
           <div style={{ height: 460 }}>
-            <MapContainer center={[12.9716, 77.5946]} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
+            <MapContainer center={mapCenter} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />
               {geojson && (
-                <GeoJSON key="landcover" data={geojson as GeoJSON.FeatureCollection} style={styleFeature} />
+                <GeoJSON key={`landcover-${areaLabel}`} data={geojson as GeoJSON.FeatureCollection} style={styleFeature} />
               )}
             </MapContainer>
           </div>
