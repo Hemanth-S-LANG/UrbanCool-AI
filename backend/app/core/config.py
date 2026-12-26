@@ -7,7 +7,9 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:5173"
     GEE_SERVICE_ACCOUNT: str = ""
     GEE_KEY_FILE: str = ""
-    DATA_MODE: str = "sample"  # "sample" or "live"
+    DATA_MODE: str = "sample"
+    GEMINI_API_KEY: str = ""
+    GROQ_API_KEY: str = ""
 
     @property
     def cors_origins_list(self) -> List[str]:
@@ -15,6 +17,7 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+        extra = "ignore"   # silently ignore any unknown env vars
 
 
 settings = Settings()

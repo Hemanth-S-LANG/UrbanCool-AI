@@ -504,7 +504,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
         <div className="bg-purple-500/10 border border-purple-500/30 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <Brain size={16} className="text-purple-400" />
-            <span className="text-sm font-semibold text-purple-400">Gemini AI Analysis</span>
+            <span className="text-sm font-semibold text-purple-400">AI Analysis (Groq · Llama 3)</span>
             {geminiLoading && <Loader size={13} className="animate-spin text-purple-400 ml-1" />}
           </div>
           {geminiLoading && !geminiSummary && (
@@ -750,7 +750,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
                 Weighted spatial scoring from satellite LST, NDVI and land cover
                 {geminiAvailable && (
                   <span className="bg-purple-500/20 border border-purple-500/30 text-purple-400 px-2 py-0.5 rounded text-xs flex items-center gap-1">
-                    <Brain size={10} /> Gemini AI enhanced
+                    <Brain size={10} /> Groq AI enhanced
                   </span>
                 )}
               </div>
