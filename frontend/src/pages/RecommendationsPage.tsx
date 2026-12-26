@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet';
-import { Sparkles, TreePine, Info } from 'lucide-react';
-import { fetchRecommendations } from '../services/api';
+import { Sparkles, TreePine, Info, Brain, Loader } from 'lucide-react';
+import { fetchRecommendations, fetchGeminiCellRecommendations, fetchGeminiStatus } from '../services/api';
 import type { GeoJSONCollection, GeoJSONFeature, AnalysisResult } from '../types';
 import { priorityColor } from '../utils/colors';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -15,6 +15,10 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<string>('all');
+  const [aiRecs, setAiRecs] = useState<Record<string, Record<string, unknown>>>({});
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiAvailable, setAiAvailable] = useState(false);
+  const [expandedRec, setExpandedRec] = useState<string | null>(null);
 
   const isGlobal = !!globalResult;
   const areaLabel = globalResult?.area_name ?? 'Bengaluru, Karnataka';
@@ -22,6 +26,10 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
     ? [(globalResult.bbox.min_lat + globalResult.bbox.max_lat) / 2,
        (globalResult.bbox.min_lon + globalResult.bbox.max_lon) / 2]
     : [12.9716, 77.5946];
+
+  useEffect(() => {
+    fetchGeminiStatus().then(s => setAiAvailable(s.available)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (globalResult) {
@@ -46,8 +54,8 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
   return (
     <div className="p-8 space-y-6">
       <PageHeader
-        title="Green Space Suitability Score"
-        subtitle={`Priority locations for tree plantation · ${areaLabel}`}
+        title="AI Recommendations"
+        subtitle={`Green space priority locations · ${areaLabel} · Powered by Groq AI`}
         badge={isGlobal ? `🌍 ${areaLabel}` : 'Bengaluru Default'}
         icon={<Sparkles size={20} />}
       />
@@ -55,7 +63,58 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
       {isGlobal && (
         <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-3 flex items-center gap-3 text-xs text-emerald-400">
           <Info size={15} />
-          Showing green space scores for your drawn area: <strong>{areaLabel}</strong>.
+          Showing recommendations for your drawn area: <strong>{areaLabel}</strong>.
+        </div>
+      )}
+
+      {/* AI button */}
+      {aiAvailable && features.length > 0 && (
+        <div className="flex items-center gap-4">
+          <button
+            onClick={async () => {
+              setAiLoading(true);
+              const topCells = features.slice(0, 5).map((f: GeoJSONFeature) => {
+                const p = f.properties;
+                return {
+                  grid_id: p.grid_id as string,
+                  lat: p.latitude as number,
+                  lon: p.longitude as number,
+                  surface_temp: p.surface_temperature as number ?? 0,
+                  ndvi: p.ndvi as number ?? 0,
+                  ndbi: 0,
+                  ndwi: 0,
+                  land_cover: p.land_cover as string ?? 'bare',
+                  suitability_score: p.suitability_score as number ?? 50,
+                };
+              });
+              try {
+                const result = await fetchGeminiCellRecommendations({
+                  area_name: areaLabel,
+                  season_label: (globalResult as AnalysisResult & { season_label?: string })?.season_label ?? 'Summer 2024',
+                  cells: topCells,
+                });
+                const map: Record<string, Record<string, unknown>> = {};
+                result.recommendations.forEach((r: Record<string, unknown>) => {
+                  if (r.grid_id && !r.fallback) {
+                    map[r.grid_id as string] = r.gemini_recommendation as Record<string, unknown>;
+                  }
+                });
+                setAiRecs(map);
+              } catch { /* fail silently */ }
+              finally { setAiLoading(false); }
+            }}
+            disabled={aiLoading}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-purple-500/20 border border-purple-500/40 text-purple-400 hover:bg-purple-500/30 transition-all disabled:opacity-50"
+          >
+            {aiLoading
+              ? <><Loader size={15} className="animate-spin" /> Generating AI recommendations...</>
+              : <><Brain size={15} /> Get AI Recommendations for Top 5</>}
+          </button>
+          {Object.keys(aiRecs).length > 0 && (
+            <span className="text-xs text-purple-400 flex items-center gap-1">
+              <Brain size={12} /> AI analysis ready for {Object.keys(aiRecs).length} locations
+            </span>
+          )}
         </div>
       )}
 
@@ -160,9 +219,40 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
                       Land: {p.land_cover as string}
                     </div>
                   )}
-                  <div className="text-xs text-white/50 leading-relaxed mb-2">{p.recommendation as string}</div>
-                  <div className="text-xs text-white/35 leading-relaxed mb-2 italic">{p.explanation as string}</div>
-                  <div className="grid grid-cols-2 gap-1 text-xs">
+                  {/* Show Groq AI recommendation if available, else show scoring-based */}
+                  {aiRecs[p.grid_id as string] ? (
+                    <div className="mt-2 bg-purple-500/10 border border-purple-500/20 rounded-lg p-3 space-y-2">
+                      <div className="flex items-center gap-1.5 text-xs text-purple-400 font-semibold">
+                        <Brain size={11} /> Groq AI Recommendation
+                      </div>
+                      <div className="text-xs text-white/70 leading-relaxed font-medium">
+                        {aiRecs[p.grid_id as string].recommendation as string}
+                      </div>
+                      <div className="text-xs text-white/50 leading-relaxed">
+                        {aiRecs[p.grid_id as string].explanation as string}
+                      </div>
+                      {Array.isArray(aiRecs[p.grid_id as string].interventions) && (
+                        <ul className="text-xs text-white/40 space-y-0.5 mt-1">
+                          {(aiRecs[p.grid_id as string].interventions as string[]).map((item, j) => (
+                            <li key={j} className="flex items-start gap-1.5">
+                              <span className="text-purple-400 mt-0.5">•</span>{item}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {aiRecs[p.grid_id as string]?.expected_benefit !== undefined && (
+                        <div className="text-xs text-emerald-400/70 italic">
+                          Expected: {String(aiRecs[p.grid_id as string].expected_benefit)}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="text-xs text-white/50 leading-relaxed mb-2">{p.recommendation as string}</div>
+                      <div className="text-xs text-white/35 leading-relaxed mb-2 italic">{p.explanation as string}</div>
+                    </>
+                  )}
+                  <div className="grid grid-cols-2 gap-1 text-xs mt-2">
                     <span className="text-white/30">Heat: <span className="text-white/60">{p.heat_score as number}</span></span>
                     <span className="text-white/30">Veg Def: <span className="text-white/60">{p.vegetation_deficiency as number}</span></span>
                   </div>
@@ -174,9 +264,10 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
       </div>
 
       <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-4 text-xs text-amber-200/60 leading-relaxed">
-        ⚠ Scores indicate potential suitability based on LST, NDVI, land cover and accessibility factors.
-        They do not represent verified land availability, ownership, or guaranteed cooling outcomes.
-        Weights: Heat 35% · Vegetation Deficiency 25% · Open Land 25% · Accessibility 15%.
+        ⚠ Suitability scores are computed from satellite-measured LST, NDVI, land cover and accessibility.
+        AI recommendations are generated by Groq (openai/gpt-oss-120b) based on the actual satellite measurements for each location.
+        Scores and recommendations do not represent verified land availability, ownership, or guaranteed cooling outcomes.
+        Scoring weights: Heat 35% · Vegetation Deficiency 25% · Open Land 25% · Accessibility 15%.
       </div>
     </div>
   );

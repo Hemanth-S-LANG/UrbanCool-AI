@@ -13,7 +13,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'heatmap',         label: 'Heatmap Analysis',   icon: <Thermometer size={18} /> },
   { id: 'vegetation',      label: 'Vegetation',          icon: <Leaf size={18} /> },
   { id: 'landcover',       label: 'Land Cover',          icon: <Map size={18} /> },
-  { id: 'recommendations', label: 'Green Space Score',   icon: <Sparkles size={18} /> },
+  { id: 'recommendations', label: 'AI Recommendations',  icon: <Sparkles size={18} /> },
   { id: 'history',         label: 'Historical Trends',   icon: <TrendingUp size={18} /> },
   { id: 'settings',        label: 'Settings',            icon: <Settings size={18} /> },
 ];
