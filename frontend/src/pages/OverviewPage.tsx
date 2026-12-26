@@ -105,32 +105,28 @@ export const OverviewPage: React.FC = () => {
       {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Heat Risk Pie */}
-        <div className="bg-[#0d1526] border border-white/10 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-white mb-4">Heat Risk Distribution</h3>
+        <div className="rounded-xl p-5" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+          <h3 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>Heat Risk Distribution</h3>
           <ResponsiveContainer width="100%" height={240}>
             <PieChart>
               <Pie data={riskPieData} cx="50%" cy="50%" outerRadius={90} dataKey="value" label={({ name, value }) => `${name}: ${value}`} labelLine={false}>
-                {riskPieData.map((entry, i) => (
-                  <Cell key={i} fill={entry.color} />
-                ))}
+                {riskPieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
               </Pie>
-              <Tooltip contentStyle={{ background: '#0d1526', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff' }} />
-              <Legend />
+              <Tooltip contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text-primary)' }} />
+              <Legend wrapperStyle={{ color: 'var(--text-secondary)', fontSize: 12 }} />
             </PieChart>
           </ResponsiveContainer>
         </div>
 
         {/* Land Cover Bar */}
-        <div className="bg-[#0d1526] border border-white/10 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-white mb-4">Land Coverage Breakdown</h3>
+        <div className="rounded-xl p-5" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+          <h3 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>Land Coverage Breakdown</h3>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={vegData} barSize={48}>
-              <XAxis dataKey="name" tick={{ fill: '#ffffff80', fontSize: 12 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: '#ffffff80', fontSize: 12 }} axisLine={false} tickLine={false} unit="%" />
-              <Tooltip contentStyle={{ background: '#0d1526', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff' }} formatter={(v: number) => [`${v.toFixed(1)}%`]} />
-              {vegData.map((d, i) => (
-                <Bar key={i} dataKey="value" fill={d.fill} radius={[4, 4, 0, 0]} />
-              ))}
+              <XAxis dataKey="name" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} axisLine={false} tickLine={false} unit="%" />
+              <Tooltip contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text-primary)' }} formatter={(v: number) => [`${v.toFixed(1)}%`]} />
+              {vegData.map((d, i) => <Bar key={i} dataKey="value" fill={d.fill} radius={[4, 4, 0, 0]} />)}
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -139,19 +135,19 @@ export const OverviewPage: React.FC = () => {
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[
-          { label: 'Low Risk Zones', value: data.risk_distribution.low ?? 0, color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20' },
-          { label: 'Moderate Risk', value: data.risk_distribution.moderate ?? 0, color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20' },
-          { label: 'High / Very High Risk', value: data.hotspot_count, color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20' },
+          { label: 'Low Risk Zones', value: data.risk_distribution.low ?? 0, valueColor: '#16a34a', bg: 'rgba(22,163,74,0.08)', borderColor: 'rgba(22,163,74,0.2)' },
+          { label: 'Moderate Risk',  value: data.risk_distribution.moderate ?? 0, valueColor: '#d97706', bg: 'rgba(217,119,6,0.08)', borderColor: 'rgba(217,119,6,0.2)' },
+          { label: 'High / Very High Risk', value: data.hotspot_count, valueColor: '#dc2626', bg: 'rgba(220,38,38,0.08)', borderColor: 'rgba(220,38,38,0.2)' },
         ].map(c => (
-          <div key={c.label} className={`${c.bg} border rounded-xl p-4`}>
-            <div className={`text-3xl font-bold ${c.color}`}>{c.value}</div>
-            <div className="text-sm text-white/50 mt-1">{c.label}</div>
-            <div className="text-xs text-white/30 mt-0.5">grid cells · {data.total_grids} total</div>
+          <div key={c.label} className="rounded-xl p-4" style={{ background: c.bg, border: `1px solid ${c.borderColor}` }}>
+            <div className="text-3xl font-bold" style={{ color: c.valueColor }}>{c.value}</div>
+            <div className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>{c.label}</div>
+            <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>grid cells · {data.total_grids} total</div>
           </div>
         ))}
       </div>
 
-      <p className="text-xs text-white/30 italic">
+      <p className="text-xs italic" style={{ color: 'var(--text-muted)' }}>
         ⚠ LST (Land Surface Temperature) is not equivalent to air temperature experienced by humans.
         Sample data based on published Bengaluru UHI research data.
       </p>

@@ -2,29 +2,121 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Dark theme (default) ───────────────────────────── */
+:root {
+  --bg-base:        #0a0f1e;
+  --bg-card:        #0d1526;
+  --bg-card-hover:  #111d35;
+  --bg-input:       #0d1526;
+  --border:         rgba(255,255,255,0.10);
+  --border-hover:   rgba(255,255,255,0.20);
+  --text-primary:   #ffffff;
+  --text-secondary: rgba(255,255,255,0.60);
+  --text-muted:     rgba(255,255,255,0.30);
+  --text-faint:     rgba(255,255,255,0.10);
+  --accent:         #10b981;
+  --accent-bg:      rgba(16,185,129,0.10);
+  --accent-border:  rgba(16,185,129,0.30);
+  --scrollbar:      rgba(255,255,255,0.10);
+  --scrollbar-hover:rgba(255,255,255,0.20);
+  --leaflet-popup-bg: #0d1526;
+  --leaflet-popup-border: rgba(255,255,255,0.15);
+  --leaflet-popup-color: #ffffff;
+  --select-bg: #0d1526;
+}
+
+/* ── Light theme ────────────────────────────────────── */
+html.light {
+  --bg-base:        #f0f4f8;
+  --bg-card:        #ffffff;
+  --bg-card-hover:  #f8fafc;
+  --bg-input:       #ffffff;
+  --border:         rgba(0,0,0,0.10);
+  --border-hover:   rgba(0,0,0,0.20);
+  --text-primary:   #0f172a;
+  --text-secondary: rgba(15,23,42,0.65);
+  --text-muted:     rgba(15,23,42,0.40);
+  --text-faint:     rgba(15,23,42,0.12);
+  --accent:         #059669;
+  --accent-bg:      rgba(5,150,105,0.08);
+  --accent-border:  rgba(5,150,105,0.25);
+  --scrollbar:      rgba(0,0,0,0.12);
+  --scrollbar-hover:rgba(0,0,0,0.22);
+  --leaflet-popup-bg: #ffffff;
+  --leaflet-popup-border: rgba(0,0,0,0.12);
+  --leaflet-popup-color: #0f172a;
+  --select-bg: #ffffff;
+}
+
 @layer base {
   * { box-sizing: border-box; }
+
+  html, body, #root {
+    height: 100%;
+  }
+
   body {
     margin: 0;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
-    background: #0a0f1e;
-    color: white;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    transition: background 0.25s ease, color 0.25s ease;
   }
+
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+  ::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover); }
 }
 
-/* Leaflet popup dark override */
+/* ── Utility classes using CSS vars ─────────────────── */
+.bg-base       { background: var(--bg-base); }
+.bg-card       { background: var(--bg-card); }
+.border-theme  { border-color: var(--border); }
+.text-primary  { color: var(--text-primary); }
+.text-secondary{ color: var(--text-secondary); }
+.text-muted    { color: var(--text-muted); }
+
+/* ── Leaflet popup theming ───────────────────────────── */
 .leaflet-popup-content-wrapper {
-  background: #0d1526 !important;
-  border: 1px solid rgba(255,255,255,0.1) !important;
+  background: var(--leaflet-popup-bg) !important;
+  border: 1px solid var(--leaflet-popup-border) !important;
   border-radius: 8px !important;
-  color: white !important;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.5) !important;
+  color: var(--leaflet-popup-color) !important;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.3) !important;
 }
-.leaflet-popup-tip { background: #0d1526 !important; }
+.leaflet-popup-tip { background: var(--leaflet-popup-bg) !important; }
 .leaflet-popup-content { margin: 0 !important; }
-.leaflet-container { background: #0a0f1e; }
+.leaflet-container { background: var(--bg-base); }
+
+/* ── Recharts tooltip ───────────────────────────────── */
+.recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-primary) !important;
+  border-radius: 8px !important;
+}
+
+/* ── Native select / input theming ─────────────────── */
+select, input[type="date"], input[type="text"] {
+  background: var(--select-bg);
+  color: var(--text-primary);
+  border-color: var(--border);
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+select option {
+  background: var(--select-bg);
+  color: var(--text-primary);
+}
+
+/* ── Theme transition for all elements ─────────────── */
+*, *::before, *::after {
+  transition-property: background-color, border-color, color;
+  transition-duration: 0.2s;
+  transition-timing-function: ease;
+}
+/* But keep animations working normally */
+.animate-spin, .animate-pulse, .animate-bounce {
+  transition: none !important;
+}

@@ -10,33 +10,41 @@ interface Props {
   trend?: { value: number; label: string };
 }
 
+const colorMap: Record<string, { icon: string; value: string }> = {
+  emerald: { icon: '#10b981', value: '#10b981' },
+  red:     { icon: '#f87171', value: '#f87171' },
+  amber:   { icon: '#fbbf24', value: '#fbbf24' },
+  blue:    { icon: '#60a5fa', value: '#60a5fa' },
+  purple:  { icon: '#c084fc', value: '#c084fc' },
+};
+
 export const KpiCard: React.FC<Props> = ({ title, value, unit, subtitle, icon, color = 'emerald', trend }) => {
-  const colorMap: Record<string, string> = {
-    emerald: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    red:     'bg-red-500/10 text-red-400 border-red-500/20',
-    amber:   'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    blue:    'bg-blue-500/10 text-blue-400 border-blue-500/20',
-    purple:  'bg-purple-500/10 text-purple-400 border-purple-500/20',
-  };
-  const cls = colorMap[color] ?? colorMap.emerald;
+  const c = colorMap[color] ?? colorMap.emerald;
 
   return (
-    <div className="bg-[#0d1526] border border-white/10 rounded-xl p-5 flex flex-col gap-3">
+    <div className="rounded-xl p-5 flex flex-col gap-3" style={{
+      background: 'var(--bg-card)',
+      border: '1px solid var(--border)',
+    }}>
       <div className="flex items-center justify-between">
-        <span className="text-sm text-white/50 font-medium">{title}</span>
-        <div className={`w-9 h-9 rounded-lg flex items-center justify-center border ${cls}`}>
+        <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>{title}</span>
+        <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{
+          background: c.icon + '18',
+          border: `1px solid ${c.icon}30`,
+          color: c.icon,
+        }}>
           {icon}
         </div>
       </div>
       <div>
         <div className="flex items-baseline gap-1">
-          <span className="text-2xl font-bold text-white">{value}</span>
-          {unit && <span className="text-sm text-white/40">{unit}</span>}
+          <span className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{value}</span>
+          {unit && <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{unit}</span>}
         </div>
-        {subtitle && <div className="text-xs text-white/40 mt-0.5">{subtitle}</div>}
+        {subtitle && <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>{subtitle}</div>}
       </div>
       {trend && (
-        <div className={`text-xs font-medium ${trend.value > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+        <div className="text-xs font-medium" style={{ color: trend.value > 0 ? '#f87171' : '#34d399' }}>
           {trend.value > 0 ? '▲' : '▼'} {Math.abs(trend.value)} {trend.label}
         </div>
       )}
