@@ -4,56 +4,56 @@
 
 /* ── Dark theme (default) ───────────────────────────── */
 :root {
-  --bg-base:        #0a0f1e;
-  --bg-card:        #0d1526;
-  --bg-card-hover:  #111d35;
-  --bg-input:       #0d1526;
-  --border:         rgba(255,255,255,0.10);
-  --border-hover:   rgba(255,255,255,0.20);
-  --text-primary:   #ffffff;
-  --text-secondary: rgba(255,255,255,0.60);
-  --text-muted:     rgba(255,255,255,0.30);
-  --text-faint:     rgba(255,255,255,0.10);
-  --accent:         #10b981;
-  --accent-bg:      rgba(16,185,129,0.10);
-  --accent-border:  rgba(16,185,129,0.30);
-  --scrollbar:      rgba(255,255,255,0.10);
-  --scrollbar-hover:rgba(255,255,255,0.20);
-  --leaflet-popup-bg: #0d1526;
+  --bg-base:         #0a0f1e;
+  --bg-card:         #0d1526;
+  --bg-card-hover:   #111d35;
+  --bg-input:        #0d1526;
+  --border:          rgba(255,255,255,0.10);
+  --border-hover:    rgba(255,255,255,0.20);
+  --text-primary:    #ffffff;
+  --text-secondary:  rgba(255,255,255,0.65);
+  --text-muted:      rgba(255,255,255,0.35);
+  --text-faint:      rgba(255,255,255,0.12);
+  --accent:          #10b981;
+  --accent-bg:       rgba(16,185,129,0.12);
+  --accent-border:   rgba(16,185,129,0.35);
+  --scrollbar:       rgba(255,255,255,0.10);
+  --scrollbar-hover: rgba(255,255,255,0.22);
+  --leaflet-popup-bg:     #0d1526;
   --leaflet-popup-border: rgba(255,255,255,0.15);
-  --leaflet-popup-color: #ffffff;
-  --select-bg: #0d1526;
+  --leaflet-popup-color:  #ffffff;
+  --select-bg:       #0d1526;
+  --select-color:    #ffffff;
 }
 
 /* ── Light theme ────────────────────────────────────── */
 html.light {
-  --bg-base:        #f0f4f8;
-  --bg-card:        #ffffff;
-  --bg-card-hover:  #f8fafc;
-  --bg-input:       #ffffff;
-  --border:         rgba(0,0,0,0.10);
-  --border-hover:   rgba(0,0,0,0.20);
-  --text-primary:   #0f172a;
-  --text-secondary: rgba(15,23,42,0.65);
-  --text-muted:     rgba(15,23,42,0.40);
-  --text-faint:     rgba(15,23,42,0.12);
-  --accent:         #059669;
-  --accent-bg:      rgba(5,150,105,0.08);
-  --accent-border:  rgba(5,150,105,0.25);
-  --scrollbar:      rgba(0,0,0,0.12);
-  --scrollbar-hover:rgba(0,0,0,0.22);
-  --leaflet-popup-bg: #ffffff;
-  --leaflet-popup-border: rgba(0,0,0,0.12);
-  --leaflet-popup-color: #0f172a;
-  --select-bg: #ffffff;
+  --bg-base:         #e8edf5;
+  --bg-card:         #ffffff;
+  --bg-card-hover:   #f4f7fb;
+  --bg-input:        #ffffff;
+  --border:          #c8d3e0;
+  --border-hover:    #94a3b8;
+  --text-primary:    #0f172a;
+  --text-secondary:  #334155;
+  --text-muted:      #64748b;
+  --text-faint:      #94a3b8;
+  --accent:          #059669;
+  --accent-bg:       rgba(5,150,105,0.10);
+  --accent-border:   rgba(5,150,105,0.35);
+  --scrollbar:       #cbd5e1;
+  --scrollbar-hover: #94a3b8;
+  --leaflet-popup-bg:     #ffffff;
+  --leaflet-popup-border: #c8d3e0;
+  --leaflet-popup-color:  #0f172a;
+  --select-bg:       #ffffff;
+  --select-color:    #0f172a;
 }
 
 @layer base {
   * { box-sizing: border-box; }
 
-  html, body, #root {
-    height: 100%;
-  }
+  html, body, #root { height: 100%; }
 
   body {
     margin: 0;
@@ -61,7 +61,6 @@ html.light {
     -webkit-font-smoothing: antialiased;
     background: var(--bg-base);
     color: var(--text-primary);
-    transition: background 0.25s ease, color 0.25s ease;
   }
 
   ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -70,13 +69,24 @@ html.light {
   ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover); }
 }
 
-/* ── Utility classes using CSS vars ─────────────────── */
-.bg-base       { background: var(--bg-base); }
-.bg-card       { background: var(--bg-card); }
-.border-theme  { border-color: var(--border); }
-.text-primary  { color: var(--text-primary); }
-.text-secondary{ color: var(--text-secondary); }
-.text-muted    { color: var(--text-muted); }
+/* ── Smooth theme transition ────────────────────────── */
+body, aside, main, div, span, p, h1, h2, h3, h4, button, input, select {
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.animate-spin, .animate-pulse, .animate-bounce {
+  transition: none !important;
+}
+
+/* ── Native inputs themed ───────────────────────────── */
+select, input[type="date"], input[type="text"] {
+  background: var(--select-bg);
+  color: var(--select-color);
+  border-color: var(--border);
+}
+select option {
+  background: var(--select-bg);
+  color: var(--select-color);
+}
 
 /* ── Leaflet popup theming ───────────────────────────── */
 .leaflet-popup-content-wrapper {
@@ -84,39 +94,66 @@ html.light {
   border: 1px solid var(--leaflet-popup-border) !important;
   border-radius: 8px !important;
   color: var(--leaflet-popup-color) !important;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.3) !important;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.18) !important;
 }
 .leaflet-popup-tip { background: var(--leaflet-popup-bg) !important; }
 .leaflet-popup-content { margin: 0 !important; }
-.leaflet-container { background: var(--bg-base); }
+.leaflet-container { background: var(--bg-base) !important; }
 
-/* ── Recharts tooltip ───────────────────────────────── */
-.recharts-tooltip-wrapper .recharts-default-tooltip {
+/* Light mode: make leaflet map tiles readable */
+html.light .leaflet-tile-pane { filter: brightness(0.95) saturate(0.9); }
+
+/* ── Global card & text overrides for theme ─────────── */
+
+/* Override Tailwind hardcoded dark bg classes */
+.bg-\[#0d1526\], .bg-\[#0a0f1e\] {
   background: var(--bg-card) !important;
-  border: 1px solid var(--border) !important;
+}
+.bg-\[#111d35\] {
+  background: var(--bg-card-hover) !important;
+}
+
+/* Override hardcoded text-white variants */
+.text-white { color: var(--text-primary) !important; }
+.text-white\/80 { color: var(--text-secondary) !important; }
+.text-white\/70 { color: var(--text-secondary) !important; }
+.text-white\/60 { color: var(--text-secondary) !important; }
+.text-white\/50 { color: var(--text-muted) !important; }
+.text-white\/40 { color: var(--text-muted) !important; }
+.text-white\/30 { color: var(--text-faint) !important; }
+.text-white\/25 { color: var(--text-faint) !important; }
+.text-white\/20 { color: var(--text-faint) !important; }
+
+/* Override border-white variants */
+.border-white\/10 { border-color: var(--border) !important; }
+.border-white\/5  { border-color: var(--border) !important; }
+.border-white\/20 { border-color: var(--border-hover) !important; }
+
+/* Override bg-white variants used as subtle fills */
+.bg-white\/5  { background: var(--bg-base) !important; }
+.bg-white\/3  { background: var(--bg-base) !important; }
+
+/* Input / select overrides */
+input, select, textarea {
+  background: var(--bg-input) !important;
   color: var(--text-primary) !important;
-  border-radius: 8px !important;
+  border-color: var(--border) !important;
+}
+input::placeholder { color: var(--text-muted) !important; }
+
+/* Recharts axis ticks in light mode */
+html.light .recharts-cartesian-axis-tick text,
+html.light .recharts-legend-item-text {
+  fill: var(--text-secondary) !important;
+  color: var(--text-secondary) !important;
+}
+html.light .recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: var(--bg-card) !important;
+  border-color: var(--border) !important;
+  color: var(--text-primary) !important;
 }
 
-/* ── Native select / input theming ─────────────────── */
-select, input[type="date"], input[type="text"] {
-  background: var(--select-bg);
-  color: var(--text-primary);
-  border-color: var(--border);
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
-}
-select option {
-  background: var(--select-bg);
-  color: var(--text-primary);
-}
-
-/* ── Theme transition for all elements ─────────────── */
-*, *::before, *::after {
-  transition-property: background-color, border-color, color;
-  transition-duration: 0.2s;
-  transition-timing-function: ease;
-}
-/* But keep animations working normally */
-.animate-spin, .animate-pulse, .animate-bounce {
-  transition: none !important;
+/* Page padding areas */
+html.light .p-8 {
+  background: var(--bg-base);
 }

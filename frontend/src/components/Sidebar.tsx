@@ -140,8 +140,7 @@ export const Sidebar: React.FC<Props> = ({
                   (e.currentTarget as HTMLButtonElement).style.background = 'transparent';
                   (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-secondary)';
                 }
-              }}
-            >
+              }}            >
               {item.icon}
               {item.label}
             </button>
