@@ -1,17 +1,13 @@
 """
 AI recommendation service using Groq (free tier, no credit card).
-Model: llama-3.1-8b-instant — fast, free, 14,400 requests/day.
-
-Why Groq instead of Gemini:
-Google AI Studio generates OAuth tokens (AQ. prefix) for some accounts
-which are incompatible with the generativeai SDK. Groq has no such issue.
-
-Get a free key at: https://console.groq.com → API Keys → Create API key
-Key starts with: gsk_
+Model: openai/gpt-oss-120b
+Free tier: 30 requests/minute, 14,400 requests/day.
+Get a free key at: https://console.groq.com -> API Keys -> Create API key
 """
 
 import os
 import json
+import re
 from typing import Optional
 from dotenv import load_dotenv
 from pathlib import Path
@@ -19,7 +15,7 @@ from pathlib import Path
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 _client = None
-_MODEL = "llama-3.1-8b-instant"
+_MODEL = "openai/gpt-oss-120b"
 
 
 def _get_client():
@@ -32,13 +28,14 @@ def _get_client():
     try:
         from groq import Groq
         _client = Groq(api_key=api_key)
+        print(f"Groq AI ready — model: {_MODEL}")
         return _client
     except Exception as e:
         print(f"Groq init failed: {e}")
         return None
 
 
-def _chat(prompt: str, max_tokens: int = 400) -> Optional[str]:
+def _chat(prompt: str, max_tokens: int = 500) -> Optional[str]:
     client = _get_client()
     if not client:
         return None
@@ -46,13 +43,39 @@ def _chat(prompt: str, max_tokens: int = 400) -> Optional[str]:
         response = client.chat.completions.create(
             model=_MODEL,
             messages=[{"role": "user", "content": prompt}],
-            temperature=0.3,
+            temperature=0.2,
             max_tokens=max_tokens,
         )
-        return response.choices[0].message.content.strip()
+        content = response.choices[0].message.content
+        return content.strip() if content else None
     except Exception as e:
         print(f"Groq chat failed: {e}")
         return None
+
+
+def _extract_json(text: str) -> Optional[dict]:
+    """Robustly extract first JSON object from model output."""
+    if not text:
+        return None
+    # Strip markdown code fences
+    text = re.sub(r"```(?:json)?", "", text).strip()
+    # Find first { ... } block
+    start = text.find("{")
+    if start == -1:
+        return None
+    # Find matching closing brace
+    depth = 0
+    for i, ch in enumerate(text[start:], start):
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                try:
+                    return json.loads(text[start:i + 1])
+                except json.JSONDecodeError:
+                    break
+    return None
 
 
 def gemini_recommend(
@@ -78,35 +101,34 @@ def gemini_recommend(
         "moderate" if ndvi < 0.5 else "good"
     )
 
-    prompt = f"""You are an urban climate scientist. Analyze this location and give a specific recommendation.
+    prompt = f"""You are an urban climate scientist and green infrastructure expert.
 
-Location: {lat:.4f}N, {lon:.4f}E near {area_name} ({season_label})
-Land Surface Temperature: {surface_temp:.1f}C ({heat_level} heat stress)
-NDVI: {ndvi:.3f} ({veg_level} vegetation)
-NDBI: {ndbi:.3f} (built-up index)
-NDWI: {ndwi:.3f} (water index)
-Land cover: {land_cover}
-Suitability score: {suitability_score:.0f}/100
+Satellite measurements for a location near {area_name} ({season_label}):
+- Coordinates: {lat:.4f}N, {lon:.4f}E
+- Land Surface Temperature: {surface_temp:.1f}C ({heat_level} heat stress)
+- NDVI (vegetation index): {ndvi:.3f} — {veg_level} vegetation
+- NDBI (built-up index): {ndbi:.3f}
+- NDWI (water index): {ndwi:.3f}
+- Land cover type: {land_cover}
+- Green space suitability score: {suitability_score:.0f}/100
 
-Respond ONLY with this JSON (no markdown, no extra text):
-{{"recommendation":"one specific action sentence","explanation":"2 sentences why based on the numbers","interventions":["action 1","action 2","action 3"],"expected_benefit":"estimated temperature reduction or benefit"}}"""
+Based on these exact measurements, provide a specific actionable recommendation.
+Reply ONLY with this JSON object, no explanation outside the JSON:
 
-    text = _chat(prompt, max_tokens=350)
+{{
+  "recommendation": "one clear sentence about what to do here",
+  "explanation": "2-3 sentences explaining why based on the specific numbers",
+  "interventions": ["specific action 1", "specific action 2", "specific action 3"],
+  "expected_benefit": "quantified expected outcome e.g. estimated 2-4 degrees C LST reduction"
+}}"""
+
+    text = _chat(prompt, max_tokens=400)
     if not text:
         return None
-    try:
-        # Strip markdown fences if present
-        if "```" in text:
-            text = text.split("```")[1]
-            if text.startswith("json"):
-                text = text[4:]
-        # Find first { ... }
-        start = text.find("{")
-        end = text.rfind("}") + 1
-        if start >= 0 and end > start:
-            return json.loads(text[start:end])
-    except Exception as e:
-        print(f"Groq JSON parse failed: {e} | text: {text[:100]}")
+    result = _extract_json(text)
+    if result:
+        return result
+    print(f"Groq JSON parse failed. Raw: {text[:150]}")
     return None
 
 
@@ -129,20 +151,19 @@ def gemini_area_summary(
         for r in top_recommendations[:3]
     )
 
-    prompt = f"""You are an urban heat island expert. Write a 3-sentence analysis of this city area.
+    prompt = f"""You are an urban heat island expert writing a brief analysis.
 
-Area: {area_name} ({season_label})
-Average LST: {avg_temp:.1f}C, Maximum: {max_temp:.1f}C
-Average NDVI: {avg_ndvi:.3f}
-Heat hotspots: {hotspot_count} out of {total_grids} grids
-Land cover: {lc_summary}
-Top interventions recommended: {top_actions}
+Satellite data for {area_name} ({season_label}):
+- Average LST: {avg_temp:.1f}C, Maximum LST: {max_temp:.1f}C
+- Average NDVI: {avg_ndvi:.3f}
+- Heat hotspots: {hotspot_count} out of {total_grids} grid cells
+- Land cover breakdown: {lc_summary}
+- Top recommended interventions: {top_actions}
 
-Write exactly 3 sentences. Be specific to these numbers. No bullet points. No headers."""
+Write exactly 3 sentences analyzing this area's urban heat island situation and what should be prioritised. Be specific to these numbers. No bullet points, no headers, no JSON."""
 
     return _chat(prompt, max_tokens=200)
 
 
 def is_gemini_available() -> bool:
-    """Check if Groq AI is configured and working."""
     return _get_client() is not None
