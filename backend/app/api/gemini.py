@@ -49,7 +49,7 @@ class AreaSummaryRequest(BaseModel):
 def gemini_status():
     return {
         "available": is_gemini_available(),
-        "model": "llama-3.1-8b-instant (Groq)",
+        "model": "openai/gpt-oss-120b (Groq)",
         "provider": "Groq",
         "note": "Free tier — 30 requests/minute, 14,400/day. Get key at console.groq.com"
     }

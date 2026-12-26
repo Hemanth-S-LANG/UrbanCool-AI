@@ -53,29 +53,48 @@ def _chat(prompt: str, max_tokens: int = 500) -> Optional[str]:
         return None
 
 
+def _sanitize(text: str) -> str:
+    """Replace Unicode whitespace variants and smart punctuation with ASCII equivalents."""
+    replacements = {
+        '\u202f': ' ',   # narrow no-break space
+        '\u00a0': ' ',   # no-break space
+        '\u2011': '-',   # non-breaking hyphen
+        '\u2013': '-',   # en dash
+        '\u2014': '-',   # em dash
+        '\u2018': "'",   # left single quote
+        '\u2019': "'",   # right single quote
+        '\u201c': '"',   # left double quote
+        '\u201d': '"',   # right double quote
+        '\u2026': '...', # ellipsis
+    }
+    for bad, good in replacements.items():
+        text = text.replace(bad, good)
+    return text
+
+
 def _extract_json(text: str) -> Optional[dict]:
     """Robustly extract first JSON object from model output."""
     if not text:
         return None
+    text = _sanitize(text)
     # Strip markdown code fences
     text = re.sub(r"```(?:json)?", "", text).strip()
-    # Find first { ... } block
+    # Find outermost { ... } using rfind for the last }
     start = text.find("{")
-    if start == -1:
+    end = text.rfind("}") + 1
+    if start == -1 or end <= start:
         return None
-    # Find matching closing brace
-    depth = 0
-    for i, ch in enumerate(text[start:], start):
-        if ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                try:
-                    return json.loads(text[start:i + 1])
-                except json.JSONDecodeError:
-                    break
-    return None
+    try:
+        return json.loads(text[start:end])
+    except json.JSONDecodeError as e:
+        # Try fixing common issues: trailing commas
+        snippet = text[start:end]
+        snippet = re.sub(r",\s*}", "}", snippet)
+        snippet = re.sub(r",\s*]", "]", snippet)
+        try:
+            return json.loads(snippet)
+        except Exception:
+            return None
 
 
 def gemini_recommend(
@@ -101,34 +120,21 @@ def gemini_recommend(
         "moderate" if ndvi < 0.5 else "good"
     )
 
-    prompt = f"""You are an urban climate scientist and green infrastructure expert.
+    prompt = f"""Reply ONLY with this JSON object, no extra text before or after it:
+{{"recommendation":"string","explanation":"string","interventions":["string","string","string"],"expected_benefit":"string"}}
 
-Satellite measurements for a location near {area_name} ({season_label}):
-- Coordinates: {lat:.4f}N, {lon:.4f}E
-- Land Surface Temperature: {surface_temp:.1f}C ({heat_level} heat stress)
-- NDVI (vegetation index): {ndvi:.3f} — {veg_level} vegetation
-- NDBI (built-up index): {ndbi:.3f}
-- NDWI (water index): {ndwi:.3f}
-- Land cover type: {land_cover}
-- Green space suitability score: {suitability_score:.0f}/100
+Context for the values — Location near {area_name} ({season_label}):
+LST {surface_temp:.1f}C ({heat_level} heat), NDVI {ndvi:.3f} ({veg_level} vegetation), NDBI {ndbi:.3f}, land cover: {land_cover}, suitability score: {suitability_score:.0f}/100. Coordinates: {lat:.4f}N {lon:.4f}E."""
 
-Based on these exact measurements, provide a specific actionable recommendation.
-Reply ONLY with this JSON object, no explanation outside the JSON:
-
-{{
-  "recommendation": "one clear sentence about what to do here",
-  "explanation": "2-3 sentences explaining why based on the specific numbers",
-  "interventions": ["specific action 1", "specific action 2", "specific action 3"],
-  "expected_benefit": "quantified expected outcome e.g. estimated 2-4 degrees C LST reduction"
-}}"""
-
-    text = _chat(prompt, max_tokens=400)
+    text = _chat(prompt, max_tokens=600)
     if not text:
         return None
     result = _extract_json(text)
     if result:
         return result
-    print(f"Groq JSON parse failed. Raw: {text[:150]}")
+    # Safe debug print for Windows terminal
+    safe_text = text[:150].encode('ascii', errors='replace').decode() if text else ''
+    print(f"Groq JSON parse failed. Raw: {safe_text}")
     return None
 
 
@@ -162,7 +168,7 @@ Satellite data for {area_name} ({season_label}):
 
 Write exactly 3 sentences analyzing this area's urban heat island situation and what should be prioritised. Be specific to these numbers. No bullet points, no headers, no JSON."""
 
-    return _chat(prompt, max_tokens=200)
+    return _chat(prompt, max_tokens=300)
 
 
 def is_gemini_available() -> bool:
