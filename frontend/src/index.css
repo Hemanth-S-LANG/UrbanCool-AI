@@ -103,48 +103,75 @@ select option {
 /* Light mode: make leaflet map tiles readable */
 html.light .leaflet-tile-pane { filter: brightness(0.95) saturate(0.9); }
 
-/* ── Global card & text overrides for theme ─────────── */
+/* ── Global card & text overrides for LIGHT theme ──────
+   Using html.light prefix for higher specificity than Tailwind
+────────────────────────────────────────────────────── */
 
-/* Override Tailwind hardcoded dark bg classes */
-.bg-\[#0d1526\], .bg-\[#0a0f1e\] {
-  background: var(--bg-card) !important;
+/* Card backgrounds */
+html.light [class*="bg-[#0d1526]"],
+html.light [class*="bg-[#0a0f1e]"],
+html.light [class*="bg-[#111d35]"] {
+  background-color: var(--bg-card) !important;
 }
-.bg-\[#111d35\] {
-  background: var(--bg-card-hover) !important;
+
+/* bg-white/5 and similar subtle fills */
+html.light [class*="bg-white/5"],
+html.light [class*="bg-white/3"],
+html.light [class*="bg-white/2"] {
+  background-color: rgba(0,0,0,0.04) !important;
 }
 
-/* Override hardcoded text-white variants */
-.text-white { color: var(--text-primary) !important; }
-.text-white\/80 { color: var(--text-secondary) !important; }
-.text-white\/70 { color: var(--text-secondary) !important; }
-.text-white\/60 { color: var(--text-secondary) !important; }
-.text-white\/50 { color: var(--text-muted) !important; }
-.text-white\/40 { color: var(--text-muted) !important; }
-.text-white\/30 { color: var(--text-faint) !important; }
-.text-white\/25 { color: var(--text-faint) !important; }
-.text-white\/20 { color: var(--text-faint) !important; }
+/* Progress bar tracks */
+html.light .h-1\.5.bg-white\/5,
+html.light .h-1.bg-white\/5,
+html.light .h-2.bg-white\/5,
+html.light .h-3.bg-white\/5 {
+  background-color: rgba(0,0,0,0.08) !important;
+}
 
-/* Override border-white variants */
-.border-white\/10 { border-color: var(--border) !important; }
-.border-white\/5  { border-color: var(--border) !important; }
-.border-white\/20 { border-color: var(--border-hover) !important; }
+/* Borders */
+html.light [class*="border-white/10"],
+html.light [class*="border-white/5"],
+html.light [class*="border-b border-white"],
+html.light [class*="border-t border-white"] {
+  border-color: var(--border) !important;
+}
+html.light [class*="border-white/20"] {
+  border-color: var(--border-hover) !important;
+}
 
-/* Override bg-white variants used as subtle fills */
-.bg-white\/5  { background: var(--bg-base) !important; }
-.bg-white\/3  { background: var(--bg-base) !important; }
+/* Text colors */
+html.light .text-white { color: var(--text-primary) !important; }
+html.light [class*="text-white/80"],
+html.light [class*="text-white/70"] { color: var(--text-secondary) !important; }
+html.light [class*="text-white/60"],
+html.light [class*="text-white/50"] { color: var(--text-muted) !important; }
+html.light [class*="text-white/40"],
+html.light [class*="text-white/35"],
+html.light [class*="text-white/30"],
+html.light [class*="text-white/25"],
+html.light [class*="text-white/20"] { color: var(--text-faint) !important; }
 
-/* Input / select overrides */
-input, select, textarea {
+/* Inputs */
+html.light input,
+html.light select,
+html.light textarea {
   background: var(--bg-input) !important;
   color: var(--text-primary) !important;
   border-color: var(--border) !important;
 }
-input::placeholder { color: var(--text-muted) !important; }
+html.light input::placeholder { color: var(--text-muted) !important; }
+html.light select option {
+  background: var(--bg-input);
+  color: var(--text-primary);
+}
 
-/* Recharts axis ticks in light mode */
-html.light .recharts-cartesian-axis-tick text,
-html.light .recharts-legend-item-text {
+/* Recharts */
+html.light .recharts-text,
+html.light .recharts-cartesian-axis-tick text {
   fill: var(--text-secondary) !important;
+}
+html.light .recharts-legend-item-text {
   color: var(--text-secondary) !important;
 }
 html.light .recharts-tooltip-wrapper .recharts-default-tooltip {
@@ -153,7 +180,7 @@ html.light .recharts-tooltip-wrapper .recharts-default-tooltip {
   color: var(--text-primary) !important;
 }
 
-/* Page padding areas */
+/* Page areas */
 html.light .p-8 {
   background: var(--bg-base);
 }

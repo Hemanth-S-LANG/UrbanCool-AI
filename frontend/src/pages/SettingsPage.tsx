@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Settings, Database, Satellite, Globe } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 
@@ -8,7 +8,7 @@ export const SettingsPage: React.FC = () => (
 
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* GEE Setup */}
-      <div className="bg-[#0d1526] border border-white/10 rounded-xl p-5 space-y-4">
+      <div className=" rounded-xl p-5 space-y-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-blue-500/10 border border-blue-500/30 rounded-lg flex items-center justify-center text-blue-400">
             <Satellite size={18} />
@@ -37,7 +37,7 @@ export const SettingsPage: React.FC = () => (
       </div>
 
       {/* DB Status */}
-      <div className="bg-[#0d1526] border border-white/10 rounded-xl p-5 space-y-4">
+      <div className=" rounded-xl p-5 space-y-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center justify-center text-emerald-400">
             <Database size={18} />
@@ -64,7 +64,7 @@ export const SettingsPage: React.FC = () => (
       </div>
 
       {/* Study Area */}
-      <div className="bg-[#0d1526] border border-white/10 rounded-xl p-5 space-y-3">
+      <div className=" rounded-xl p-5 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-emerald-500/10 border border-emerald-500/30 rounded-lg flex items-center justify-center text-emerald-400">
             <Globe size={18} />
@@ -91,7 +91,7 @@ export const SettingsPage: React.FC = () => (
       </div>
 
       {/* Data mode */}
-      <div className="bg-[#0d1526] border border-white/10 rounded-xl p-5 space-y-3">
+      <div className=" rounded-xl p-5 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
         <div className="text-sm font-semibold text-white">Current Mode</div>
         <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4">
           <div className="text-sm font-bold text-amber-400 mb-2">📊 Sample Data Mode</div>
@@ -112,3 +112,4 @@ export const SettingsPage: React.FC = () => (
     </div>
   </div>
 );
+

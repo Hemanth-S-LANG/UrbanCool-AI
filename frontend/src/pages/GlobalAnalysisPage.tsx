@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+﻿import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { MapContainer, TileLayer, GeoJSON, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import {
@@ -464,12 +464,12 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
           <label className="text-xs text-white/40 block mb-1">Area Name (optional)</label>
           <input value={areaName} onChange={e => setAreaName(e.target.value)}
             placeholder="e.g. Mumbai, Tokyo, Chicago..."
-            className="bg-[#0d1526] border border-white/10 text-white text-sm rounded-lg px-3 py-2 w-48 focus:outline-none focus:border-emerald-500/50" />
+            className=" text-white text-sm rounded-lg px-3 py-2 w-48 focus:outline-none focus:border-emerald-500/50" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }} />
         </div>
         <div>
           <label className="text-xs text-white/40 block mb-1">Season / Period</label>
           <select value={season} onChange={e => setSeason(e.target.value)}
-            className="bg-[#0d1526] border border-white/10 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500/50 min-w-[200px]">
+            className=" text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500/50 min-w-[200px]" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
             {seasons.length > 0
               ? seasons.map(s => <option key={s.key} value={s.key}>{s.label}</option>)
               : <option value="summer_2024">Summer 2024 (Mar–May)</option>
@@ -537,7 +537,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
             { label: 'Hotspots', val: `${result.statistics.hotspot_count}`, color: 'text-orange-400' },
             { label: 'Green Sites', val: `${result.statistics.recommendation_count}`, color: 'text-emerald-400' },
           ].map(s => (
-            <div key={s.label} className="bg-[#0d1526] border border-white/10 rounded-xl p-3 text-center">
+            <div key={s.label} className=" rounded-xl p-3 text-center" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
               <div className="text-xs text-white/40">{s.label}</div>
               <div className={`text-lg font-bold ${s.color} mt-1`}>{s.val}</div>
             </div>
@@ -547,9 +547,9 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
 
       {/* Map + right panel */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-[#0d1526] border border-white/10 rounded-xl overflow-hidden">
+        <div className="lg:col-span-2  rounded-xl overflow-hidden" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
           {result && (
-            <div className="p-3 border-b border-white/10 flex items-center gap-2">
+            <div className="p-3 flex items-center gap-2" style={{ borderBottom: "1px solid var(--border)" }}>
               {([
                 { id: 'temperature' as Layer, label: 'Temperature', icon: <Thermometer size={12} /> },
                 { id: 'vegetation' as Layer,  label: 'Vegetation',  icon: <Leaf size={12} /> },
@@ -642,7 +642,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
         {/* Right panel */}
         <div className="space-y-4 overflow-y-auto" style={{ maxHeight: 600 }}>
           {selectedCell ? (
-            <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4 space-y-3">
+            <div className=" rounded-xl p-4 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
               <div className="text-xs font-semibold text-white/60 uppercase tracking-wide">Selected Cell</div>
               <div className="p-2 rounded-lg text-xs text-center font-bold"
                 style={{
@@ -668,7 +668,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
                   <span className="text-white/40">Temperature</span>
                   <span className="text-white">{(selectedCell.surface_temperature as number)?.toFixed(1)}°C</span>
                 </div>
-                <div className="h-2 bg-white/5 rounded-full overflow-hidden">
+                <div className="h-2 rounded-full overflow-hidden" style={{ background: "rgba(128,128,128,0.15)" }}>
                   <div className="h-full rounded-full" style={{
                     width: `${Math.min(100, Math.max(0, ((selectedCell.surface_temperature as number) - 20) / 30 * 100))}%`,
                     background: `linear-gradient(to right,#6ee7b7,${HEAT_COLORS[selectedCell.heat_risk as string] ?? '#f97316'})`,
@@ -677,7 +677,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
               </div>
             </div>
           ) : (
-            <div className="bg-[#0d1526] border border-white/10 rounded-xl p-6 text-center">
+            <div className=" rounded-xl p-6 text-center" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
               <div className="text-3xl mb-3">🌍</div>
               <div className="text-sm font-semibold text-white mb-2">
                 {drawMode === 'drawing'
@@ -695,13 +695,13 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
           )}
 
           {result && (
-            <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+            <div className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
               <div className="text-xs font-semibold text-white/60 uppercase tracking-wide mb-3">Heat Risk</div>
               <ResponsiveContainer width="100%" height={130}>
                 <BarChart data={riskBarData} barSize={28}>
-                  <XAxis dataKey="name" tick={{ fill: '#ffffff60', fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: '#ffffff40', fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ background: '#0d1526', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 11 }} />
+                  <XAxis dataKey="name" tick={{ fill: "var(--text-secondary)", fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: "var(--text-muted)", fontSize: 10 }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text-primary)", fontSize: 11 }} />
                   <Bar dataKey="value" radius={[4, 4, 0, 0]}>
                     {riskBarData.map((e, i) => <Cell key={i} fill={e.color} />)}
                   </Bar>
@@ -711,7 +711,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
           )}
 
           {result && lcBarData.length > 0 && (
-            <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+            <div className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
               <div className="text-xs font-semibold text-white/60 uppercase tracking-wide mb-3">Land Cover</div>
               <div className="space-y-1.5">
                 {lcBarData.map(d => (
@@ -723,7 +723,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
                       </span>
                       <span className="text-white">{d.value}</span>
                     </div>
-                    <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-1 rounded-full overflow-hidden" style={{ background: "rgba(128,128,128,0.15)" }}>
                       <div className="h-full rounded-full" style={{
                         width: `${(d.value / (result?.statistics.total_grids ?? 1)) * 100}%`,
                         background: d.color,
@@ -770,7 +770,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
               const isOpen = selectedRec?.grid_id === p.grid_id;
               return (
                 <div key={i} onClick={() => setSelectedRec(isOpen ? null : p as Record<string, unknown>)}
-                  className="bg-[#0d1526] border border-white/10 rounded-xl p-4 cursor-pointer hover:border-white/20 transition-all">
+                  className=" rounded-xl p-4 cursor-pointer hover:border-white/20 transition-all" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold" style={{ color }}>{p.priority as string}</span>
                     <span className="text-sm font-black text-white">{p.suitability_score as number}/100</span>
@@ -815,3 +815,5 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
     </div>
   );
 };
+
+

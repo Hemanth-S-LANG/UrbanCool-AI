@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet';
 import { Leaf, Info } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -97,7 +97,7 @@ export const VegetationPage: React.FC<Props> = ({ globalResult }) => {
           { label: 'Low Vegetation', val: `${stats?.low_vegetation_pct}%`, color: 'text-amber-400' },
           { label: 'Built-up / Bare', val: `${stats?.built_up_pct}%`, color: 'text-gray-400' },
         ].map(s => (
-          <div key={s.label} className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+          <div key={s.label} className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
             <div className="text-xs text-white/40">{s.label}</div>
             <div className={`text-2xl font-bold ${s.color} mt-1`}>{s.val}</div>
           </div>
@@ -105,8 +105,8 @@ export const VegetationPage: React.FC<Props> = ({ globalResult }) => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-[#0d1526] border border-white/10 rounded-xl overflow-hidden">
-          <div className="p-3 border-b border-white/10">
+        <div className="lg:col-span-2  rounded-xl overflow-hidden" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
+          <div className="p-3" style={{ borderBottom: "1px solid var(--border)" }}>
             <span className="text-sm font-medium text-white">NDVI Vegetation Map</span>
           </div>
           <div style={{ height: 460 }}>
@@ -133,13 +133,13 @@ export const VegetationPage: React.FC<Props> = ({ globalResult }) => {
         </div>
 
         <div className="space-y-4">
-          <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+          <div className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
             <h3 className="text-sm font-semibold text-white mb-3">NDVI Distribution</h3>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={stats?.ndvi_distribution} layout="vertical" barSize={16}>
-                <XAxis type="number" tick={{ fill: '#ffffff40', fontSize: 10 }} axisLine={false} tickLine={false} unit="%" />
-                <YAxis type="category" dataKey="category" tick={{ fill: '#ffffff60', fontSize: 10 }} axisLine={false} tickLine={false} width={130} />
-                <Tooltip contentStyle={{ background: '#0d1526', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 11 }} formatter={(v: number) => [`${v}%`]} />
+                <XAxis type="number" tick={{ fill: "var(--text-muted)", fontSize: 10 }} axisLine={false} tickLine={false} unit="%" />
+                <YAxis type="category" dataKey="category" tick={{ fill: "var(--text-secondary)", fontSize: 10 }} axisLine={false} tickLine={false} width={130} />
+                <Tooltip contentStyle={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text-primary)", fontSize: 11 }} formatter={(v: number) => [`${v}%`]} />
                 <Bar dataKey="pct" radius={[0, 4, 4, 0]}>
                   {stats?.ndvi_distribution.map((_, i) => <Cell key={i} fill={distColors[i]} />)}
                 </Bar>
@@ -147,7 +147,7 @@ export const VegetationPage: React.FC<Props> = ({ globalResult }) => {
             </ResponsiveContainer>
           </div>
 
-          <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4 space-y-3">
+          <div className=" rounded-xl p-4 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
             <h3 className="text-sm font-semibold text-white">Index Explanation</h3>
             {[
               { name: 'NDVI', desc: 'Normalized Difference Vegetation Index. >0.4 = dense vegetation, <0.1 = built-up.' },
@@ -175,3 +175,5 @@ export const VegetationPage: React.FC<Props> = ({ globalResult }) => {
     </div>
   );
 };
+
+

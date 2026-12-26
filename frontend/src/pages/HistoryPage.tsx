@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { TrendingUp } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -49,21 +49,21 @@ export const HistoryPage: React.FC = () => {
       />
 
       <div className="grid grid-cols-3 gap-4">
-        <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+        <div className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
           <div className="text-xs text-white/40">Temp Change (2yr)</div>
           <div className={`text-2xl font-bold mt-1 ${Number(tempChange) > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
             {Number(tempChange) > 0 ? '+' : ''}{tempChange}°C
           </div>
           <div className="text-xs text-white/30 mt-1">Apr 2022 → Oct 2024</div>
         </div>
-        <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+        <div className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
           <div className="text-xs text-white/40">NDVI Change (2yr)</div>
           <div className={`text-2xl font-bold mt-1 ${Number(ndviChange) < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
             {Number(ndviChange) > 0 ? '+' : ''}{ndviChange}
           </div>
           <div className="text-xs text-white/30 mt-1">Apr 2022 → Oct 2024</div>
         </div>
-        <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+        <div className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
           <div className="text-xs text-white/40">Hotspot Count (latest)</div>
           <div className="text-2xl font-bold text-orange-400 mt-1">{latest?.hotspot_count ?? '—'}</div>
           <div className="text-xs text-white/30 mt-1">High + Very High risk grids</div>
@@ -71,14 +71,14 @@ export const HistoryPage: React.FC = () => {
       </div>
 
       {/* Temperature trend */}
-      <div className="bg-[#0d1526] border border-white/10 rounded-xl p-5">
+      <div className=" rounded-xl p-5" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
         <h3 className="text-sm font-semibold text-white mb-4">Land Surface Temperature Trend</h3>
         <ResponsiveContainer width="100%" height={240}>
           <LineChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-            <XAxis dataKey="date" tick={{ fill: '#ffffff60', fontSize: 11 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: '#ffffff60', fontSize: 11 }} axisLine={false} tickLine={false} unit="°C" domain={['auto', 'auto']} />
-            <Tooltip contentStyle={{ background: '#0d1526', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 11 }} />
+            <XAxis dataKey="date" tick={{ fill: "var(--text-secondary)", fontSize: 11 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: "var(--text-secondary)", fontSize: 11 }} axisLine={false} tickLine={false} unit="°C" domain={['auto', 'auto']} />
+            <Tooltip contentStyle={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text-primary)", fontSize: 11 }} />
             <Legend wrapperStyle={{ fontSize: 12, color: '#ffffff80' }} />
             <Line type="monotone" dataKey="avgTemp" stroke="#f97316" strokeWidth={2} dot={{ fill: '#f97316', r: 4 }} name="Avg LST (°C)" />
             <Line type="monotone" dataKey="maxTemp" stroke="#dc2626" strokeWidth={2} strokeDasharray="4 2" dot={{ fill: '#dc2626', r: 3 }} name="Max LST (°C)" />
@@ -88,15 +88,15 @@ export const HistoryPage: React.FC = () => {
 
       {/* NDVI + Hotspots */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#0d1526] border border-white/10 rounded-xl p-5">
+        <div className=" rounded-xl p-5" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
           <h3 className="text-sm font-semibold text-white mb-4">Vegetation Coverage Trend</h3>
           <ResponsiveContainer width="100%" height={200}>
             <ComposedChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-              <XAxis dataKey="date" tick={{ fill: '#ffffff60', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis yAxisId="ndvi" domain={[0.2, 0.4]} tick={{ fill: '#ffffff60', fontSize: 11 }} axisLine={false} tickLine={false} label={{ value: 'NDVI', angle: -90, position: 'insideLeft', fill: '#ffffff40', fontSize: 10 }} />
-              <YAxis yAxisId="pct" orientation="right" domain={[30, 42]} tick={{ fill: '#ffffff60', fontSize: 11 }} axisLine={false} tickLine={false} unit="%" label={{ value: 'Veg%', angle: 90, position: 'insideRight', fill: '#ffffff40', fontSize: 10 }} />
-              <Tooltip contentStyle={{ background: '#0d1526', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 11 }} />
+              <XAxis dataKey="date" tick={{ fill: "var(--text-secondary)", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis yAxisId="ndvi" domain={[0.2, 0.4]} tick={{ fill: "var(--text-secondary)", fontSize: 11 }} axisLine={false} tickLine={false} label={{ value: 'NDVI', angle: -90, position: 'insideLeft', fill: '#ffffff40', fontSize: 10 }} />
+              <YAxis yAxisId="pct" orientation="right" domain={[30, 42]} tick={{ fill: "var(--text-secondary)", fontSize: 11 }} axisLine={false} tickLine={false} unit="%" label={{ value: 'Veg%', angle: 90, position: 'insideRight', fill: '#ffffff40', fontSize: 10 }} />
+              <Tooltip contentStyle={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text-primary)", fontSize: 11 }} />
               <Legend wrapperStyle={{ fontSize: 12, color: '#ffffff80' }} />
               <Area yAxisId="pct" type="monotone" dataKey="vegPct" fill="#16a34a20" stroke="#86efac" strokeWidth={2} name="Vegetation %" />
               <Line yAxisId="ndvi" type="monotone" dataKey="ndvi" stroke="#16a34a" strokeWidth={2} dot={{ fill: '#16a34a', r: 4 }} name="Avg NDVI" />
@@ -104,14 +104,14 @@ export const HistoryPage: React.FC = () => {
           </ResponsiveContainer>
         </div>
 
-        <div className="bg-[#0d1526] border border-white/10 rounded-xl p-5">
+        <div className=" rounded-xl p-5" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
           <h3 className="text-sm font-semibold text-white mb-4">Heat Hotspot Count Over Time</h3>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={chartData} barSize={28}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-              <XAxis dataKey="date" tick={{ fill: '#ffffff60', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: '#ffffff60', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ background: '#0d1526', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 11 }} />
+              <XAxis dataKey="date" tick={{ fill: "var(--text-secondary)", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: "var(--text-secondary)", fontSize: 11 }} axisLine={false} tickLine={false} />
+              <Tooltip contentStyle={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text-primary)", fontSize: 11 }} />
               <Bar dataKey="hotspots" fill="#ea580c" radius={[4, 4, 0, 0]} name="Hotspots" />
             </BarChart>
           </ResponsiveContainer>
@@ -125,3 +125,4 @@ export const HistoryPage: React.FC = () => {
     </div>
   );
 };
+

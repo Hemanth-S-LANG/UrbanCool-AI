@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet';
 import { Thermometer, AlertCircle, Info } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
@@ -138,7 +138,7 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
           { label: 'Min LST',   val: `${stats?.min_temperature?.toFixed(1)}°C`, color: 'text-blue-400' },
           { label: 'Hotspots',  val: `${(stats?.risk_distribution?.high ?? 0) + (stats?.risk_distribution?.very_high ?? 0)}`, color: 'text-orange-400' },
         ].map(s => (
-          <div key={s.label} className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+          <div key={s.label} className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
             <div className="text-xs text-white/40">{s.label}</div>
             <div className={`text-2xl font-bold ${s.color} mt-1`}>{s.val}</div>
           </div>
@@ -147,8 +147,8 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Map */}
-        <div className="lg:col-span-2 bg-[#0d1526] border border-white/10 rounded-xl overflow-hidden">
-          <div className="p-3 border-b border-white/10 flex items-center justify-between">
+        <div className="lg:col-span-2  rounded-xl overflow-hidden" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
+          <div className="p-3 flex items-center justify-between" style={{ borderBottom: "1px solid var(--border)" }}>
             <span className="text-sm font-medium text-white">LST Heatmap · {areaLabel}</span>
             <span className="text-xs text-white/40">🖱 Hover to preview · Click for analysis</span>
           </div>
@@ -194,14 +194,14 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
                 <div className="text-xs text-white/50 leading-relaxed">{riskInterpretation(selRisk, selTemp)}</div>
               </div>
 
-              <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+              <div className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
                 <div className="text-xs font-semibold text-white/60 mb-3 uppercase tracking-wide">Surface Measurements</div>
                 <div className="mb-4">
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-white/50 flex items-center gap-1"><Thermometer size={12}/> Land Surface Temp</span>
                     <span className="font-bold text-white">{selTemp.toFixed(2)}°C</span>
                   </div>
-                  <div className="h-3 bg-white/5 rounded-full overflow-hidden">
+                  <div className="h-3 rounded-full overflow-hidden" style={{ background: "rgba(128,128,128,0.15)" }}>
                     <div className="h-full rounded-full" style={{
                       width: `${Math.min(100, ((selTemp - 26) / 20) * 100)}%`,
                       background: `linear-gradient(to right,#6ee7b7,${tempColor(selTemp)})`,
@@ -214,7 +214,7 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
                     <span className="text-white/50">NDVI</span>
                     <span className="font-bold text-white">{selNdvi.toFixed(3)}</span>
                   </div>
-                  <div className="h-3 bg-white/5 rounded-full overflow-hidden">
+                  <div className="h-3 rounded-full overflow-hidden" style={{ background: "rgba(128,128,128,0.15)" }}>
                     <div className="h-full rounded-full" style={{
                       width: `${Math.min(100, Math.max(0, (selNdvi + 0.15) / 0.9 * 100))}%`,
                       background: selNdvi > 0.3 ? '#16a34a' : selNdvi > 0.1 ? '#86efac' : '#6b7280',
@@ -224,7 +224,7 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
                 </div>
               </div>
 
-              <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+              <div className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
                 <div className="text-xs font-semibold text-white/60 mb-3 uppercase tracking-wide">Grid Details</div>
                 {[
                   ['Coordinates', `${(sel.latitude as number).toFixed(4)}°N, ${(sel.longitude as number).toFixed(4)}°E`],
@@ -251,7 +251,7 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
               </div>
             </>
           ) : (
-            <div className="bg-[#0d1526] border border-white/10 rounded-xl p-6 text-center">
+            <div className=" rounded-xl p-6 text-center" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
               <div className="text-3xl mb-3">🗺️</div>
               <div className="text-sm font-semibold text-white mb-2">Click Any Grid Cell</div>
               <div className="text-xs text-white/40 leading-relaxed">
@@ -260,7 +260,7 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
             </div>
           )}
 
-          <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+          <div className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
             <h3 className="text-xs font-semibold text-white/60 uppercase tracking-wide mb-3">City Risk Distribution</h3>
             <div className="space-y-2">
               {Object.entries(stats?.risk_distribution ?? {}).map(([risk, count]) => (
@@ -272,7 +272,7 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
                     </span>
                     <span className="text-white font-medium">{count}</span>
                   </div>
-                  <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                  <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "rgba(128,128,128,0.15)" }}>
                     <div className="h-full rounded-full" style={{
                       width: `${(count / (stats?.total_grids ?? 1)) * 100}%`,
                       background: heatRiskColor(risk),
@@ -284,13 +284,13 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
           </div>
 
           {distData.length > 0 && (
-            <div className="bg-[#0d1526] border border-white/10 rounded-xl p-4">
+            <div className=" rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
               <h3 className="text-xs font-semibold text-white/60 uppercase tracking-wide mb-3">Temperature Distribution</h3>
               <ResponsiveContainer width="100%" height={130}>
                 <BarChart data={distData} barSize={7}>
                   <XAxis dataKey="range" tick={false} axisLine={false} />
-                  <YAxis tick={{ fill: '#ffffff40', fontSize: 9 }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ background: '#0d1526', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#fff', fontSize: 11 }} />
+                  <YAxis tick={{ fill: "var(--text-muted)", fontSize: 9 }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ background: "var(--bg-card)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text-primary)", fontSize: 11 }} />
                   <Bar dataKey="count" fill="#f97316" radius={[2, 2, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -306,3 +306,5 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
     </div>
   );
 };
+
+

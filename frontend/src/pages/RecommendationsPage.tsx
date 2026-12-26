@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet';
 import { Sparkles, TreePine, Info, Brain, Loader } from 'lucide-react';
 import { fetchRecommendations, fetchGeminiCellRecommendations, fetchGeminiStatus } from '../services/api';
@@ -135,8 +135,8 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Map */}
-        <div className="lg:col-span-2 bg-[#0d1526] border border-white/10 rounded-xl overflow-hidden">
-          <div className="p-3 border-b border-white/10 flex items-center gap-3">
+        <div className="lg:col-span-2  rounded-xl overflow-hidden" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
+          <div className="p-3 flex items-center gap-3" style={{ borderBottom: "1px solid var(--border)" }}>
             <span className="text-sm font-medium text-white">Recommendation Map</span>
             <div className="flex gap-2 ml-auto">
               {['all', 'critical', 'high', 'moderate'].map(f => (
@@ -194,7 +194,7 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
         </div>
 
         {/* Top recommendations list */}
-        <div className="bg-[#0d1526] border border-white/10 rounded-xl overflow-hidden">
+        <div className=" rounded-xl overflow-hidden" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
           <div className="p-4 border-b border-white/10">
             <h3 className="text-sm font-semibold text-white">Top Recommendations</h3>
           </div>
@@ -203,7 +203,7 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
               const p = f.properties;
               const color = priorityColor(p.priority_level as string);
               return (
-                <div key={i} className="p-4 border-b border-white/5 hover:bg-white/2 transition-all">
+                <div key={i} className="p-4 hover:bg-white/2 transition-all" style={{ borderBottom: "1px solid var(--border)" }}>
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
                       <TreePine size={14} style={{ color }} />
@@ -272,3 +272,5 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
     </div>
   );
 };
+
+
