@@ -115,8 +115,7 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
   const distData = stats?.temperature_distribution?.slice(0, 20) ?? [];
 
   return (
-    <div className="p-8 space-y-6">
-      <PageHeader
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 lg:space-y-6">      <PageHeader
         title="Urban Heat Island Heatmap"
         subtitle={`Land Surface Temperature (LST) · ${areaLabel}`}
         badge={isGlobal ? `🌍 ${areaLabel}` : 'Bengaluru Default'}
@@ -131,7 +130,7 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
         </div>
       )}
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { label: 'Avg LST',   val: `${stats?.avg_temperature?.toFixed(1)}°C`, color: 'text-amber-400' },
           { label: 'Max LST',   val: `${stats?.max_temperature?.toFixed(1)}°C`, color: 'text-red-400' },
@@ -152,7 +151,7 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
             <span className="text-sm font-medium text-white">LST Heatmap · {areaLabel}</span>
             <span className="text-xs text-white/40">🖱 Hover to preview · Click for analysis</span>
           </div>
-          <div style={{ height: 480 }}>
+          <div className="map-container">
             <MapContainer center={mapCenter} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
@@ -306,5 +305,7 @@ export const HeatmapPage: React.FC<Props> = ({ globalResult }) => {
     </div>
   );
 };
+
+
 
 

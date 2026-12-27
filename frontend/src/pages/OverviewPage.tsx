@@ -44,7 +44,7 @@ export const OverviewPage: React.FC = () => {
   ];
 
   return (
-    <div className="p-8 space-y-8">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8">
       <PageHeader
         title="Climate Intelligence Overview"
         subtitle={`Bengaluru, Karnataka · Land Surface Temperature Analysis`}
@@ -53,7 +53,7 @@ export const OverviewPage: React.FC = () => {
       />
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
         <KpiCard
           title="Avg LST"
           value={data.avg_temperature.toFixed(1)}

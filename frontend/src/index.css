@@ -184,3 +184,30 @@ html.light .recharts-tooltip-wrapper .recharts-default-tooltip {
 html.light .p-8 {
   background: var(--bg-base);
 }
+
+/* ── Responsive map container heights ───────────────── */
+.map-container {
+  height: 280px;
+}
+@media (min-width: 480px) {
+  .map-container { height: 360px; }
+}
+@media (min-width: 768px) {
+  .map-container { height: 440px; }
+}
+@media (min-width: 1024px) {
+  .map-container { height: 500px; }
+}
+
+.map-container-sm {
+  height: 260px;
+}
+@media (min-width: 480px) {
+  .map-container-sm { height: 320px; }
+}
+@media (min-width: 768px) {
+  .map-container-sm { height: 400px; }
+}
+@media (min-width: 1024px) {
+  .map-container-sm { height: 460px; }
+}

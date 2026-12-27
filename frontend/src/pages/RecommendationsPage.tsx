@@ -52,7 +52,7 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
   const dist = data?.priority_distribution ?? {};
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 lg:space-y-6">
       <PageHeader
         title="AI Recommendations"
         subtitle={`Green space priority locations · ${areaLabel} · Powered by Groq AI`}
@@ -119,7 +119,7 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { label: 'Critical', count: dist.critical ?? 0, color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20' },
           { label: 'High Priority', count: dist.high ?? 0, color: 'text-orange-400', bg: 'bg-orange-500/10 border-orange-500/20' },
@@ -147,7 +147,7 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
               ))}
             </div>
           </div>
-          <div style={{ height: 460 }}>
+          <div className="map-container-sm">
             <MapContainer center={mapCenter} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />
               {filtered.map((f: GeoJSONFeature, i: number) => {
@@ -272,5 +272,8 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
     </div>
   );
 };
+
+
+
 
 

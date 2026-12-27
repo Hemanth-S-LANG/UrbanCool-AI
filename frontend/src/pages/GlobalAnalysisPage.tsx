@@ -351,7 +351,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
     : undefined;
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 lg:space-y-6">
       <PageHeader
         title="Global Heat Analysis"
         subtitle="Draw any area on Earth — get real satellite heat analysis instantly"
@@ -377,7 +377,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
 
       {/* Size guidance cards */}
       {!result && !bbox && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {[
             {
               label: '✅ Ideal size',
@@ -410,34 +410,34 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
         </div>
       )}
 
-      {/* Controls row */}
-      <div className="flex flex-wrap items-end gap-4">
-        {/* Shape selector + draw/clear buttons */}
-        <div className="flex items-center gap-2">
+      {/* Controls */}
+      <div className="flex flex-col gap-3">
+        {/* Row 1 — shape toggle + draw/clear */}
+        <div className="flex flex-wrap items-center gap-2">
           {/* Shape toggle */}
-          <div className="flex items-center bg-white/5 border border-white/10 rounded-lg p-1 gap-1">
+          <div className="flex items-center rounded-lg p-1 gap-1" style={{ background: 'var(--bg-base)', border: '1px solid var(--border)' }}>
             <button
               onClick={() => setDrawShape('rectangle')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
                 drawShape === 'rectangle'
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                   : 'text-white/40 hover:text-white'
               }`}>
-              <Square size={13} /> Rectangle
+              <Square size={12} /> Rect
             </button>
             <button
               onClick={() => setDrawShape('circle')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-all ${
                 drawShape === 'circle'
                   ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                   : 'text-white/40 hover:text-white'
               }`}>
-              <Circle size={13} /> Circle
+              <Circle size={12} /> Circle
             </button>
           </div>
 
           <button onClick={startDrawing} disabled={drawMode === 'drawing' || loading}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all border ${
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all border ${
               drawMode === 'drawing'
                 ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 cursor-default animate-pulse'
                 : loading
@@ -445,56 +445,58 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
                 : 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10'
             }`}>
             {drawMode === 'drawing'
-              ? <><MousePointer size={15} className="animate-bounce" /> Click &amp; drag on map...</>
+              ? <><MousePointer size={14} className="animate-bounce" /> Drawing...</>
               : drawShape === 'rectangle'
-              ? <><Square size={15} /> Draw Rectangle</>
-              : <><Circle size={15} /> Draw Circle</>
+              ? <><Square size={14} /> Draw</>
+              : <><Circle size={14} /> Draw</>
             }
           </button>
 
           {(bbox || drawMode === 'drawing') && (
             <button onClick={clearArea}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all">
-              <Trash2 size={15} /> Clear
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all">
+              <Trash2 size={14} /> Clear
             </button>
+          )}
+
+          {bbox && (
+            <div className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2 whitespace-nowrap">
+              ✓ {(bbox.max_lat - bbox.min_lat).toFixed(2)}° × {(bbox.max_lon - bbox.min_lon).toFixed(2)}°
+            </div>
           )}
         </div>
 
-        <div>
-          <label className="text-xs text-white/40 block mb-1">Area Name (optional)</label>
-          <input value={areaName} onChange={e => setAreaName(e.target.value)}
-            placeholder="e.g. Mumbai, Tokyo, Chicago..."
-            className=" text-white text-sm rounded-lg px-3 py-2 w-48 focus:outline-none focus:border-emerald-500/50" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }} />
-        </div>
-        <div>
-          <label className="text-xs text-white/40 block mb-1">Season / Period</label>
-          <select value={season} onChange={e => setSeason(e.target.value)}
-            className=" text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500/50 min-w-[200px]" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
-            {seasons.length > 0
-              ? seasons.map(s => <option key={s.key} value={s.key}>{s.label}</option>)
-              : <option value="summer_2024">Summer 2024 (Mar–May)</option>
-            }
-          </select>
-          <div className="text-xs text-white/30 mt-1">
-            Satellites average over the selected season
+        {/* Row 2 — name, season, run button */}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-[140px]">
+            <label className="text-xs text-white/40 block mb-1">Area Name (optional)</label>
+            <input value={areaName} onChange={e => setAreaName(e.target.value)}
+              placeholder="e.g. Mumbai, Tokyo..."
+              className="w-full text-white text-sm rounded-lg px-3 py-2 focus:outline-none"
+              style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }} />
           </div>
-        </div>
-        <button onClick={runAnalysis} disabled={!bbox || loading}
-          className={`flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-semibold transition-all ${
-            bbox && !loading
-              ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
-              : 'bg-white/5 text-white/30 cursor-not-allowed'
-          }`}>
-          {loading
-            ? <><Loader size={16} className="animate-spin" /> Analysing...</>
-            : <><Globe size={16} /> Run Analysis</>}
-        </button>
-
-        {bbox && (
-          <div className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2">
-            ✓ Area selected · {(bbox.max_lat - bbox.min_lat).toFixed(2)}° lat × {(bbox.max_lon - bbox.min_lon).toFixed(2)}° lon
+          <div className="flex-1 min-w-[160px]">
+            <label className="text-xs text-white/40 block mb-1">Season / Period</label>
+            <select value={season} onChange={e => setSeason(e.target.value)}
+              className="w-full text-white text-sm rounded-lg px-3 py-2 focus:outline-none"
+              style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+              {seasons.length > 0
+                ? seasons.map(s => <option key={s.key} value={s.key}>{s.label}</option>)
+                : <option value="summer_2024">Summer 2024 (Mar–May)</option>
+              }
+            </select>
           </div>
-        )}
+          <button onClick={runAnalysis} disabled={!bbox || loading}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap ${
+              bbox && !loading
+                ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
+                : 'bg-white/5 text-white/30 cursor-not-allowed'
+            }`}>
+            {loading
+              ? <><Loader size={15} className="animate-spin" /> Analysing...</>
+              : <><Globe size={15} /> Run Analysis</>}
+          </button>
+        </div>
       </div>
 
       {error && <ErrorBanner message={error} />}
@@ -568,7 +570,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
             </div>
           )}
 
-          <div style={{ height: 500, position: 'relative' }}>
+          <div className="map-container" style={{ position: "relative" }}>
             {/* Drawing mode overlay hint */}
             {drawMode === 'drawing' && (
               <div style={{
@@ -640,7 +642,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
         </div>
 
         {/* Right panel */}
-        <div className="space-y-4 overflow-y-auto" style={{ maxHeight: 600 }}>
+        <div className="space-y-4 overflow-y-auto" style={{ maxHeight: "calc(100vh - 200px)" }}>
           {selectedCell ? (
             <div className=" rounded-xl p-4 space-y-3" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
               <div className="text-xs font-semibold text-white/60 uppercase tracking-wide">Selected Cell</div>
@@ -815,5 +817,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
     </div>
   );
 };
+
+
 
 

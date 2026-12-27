@@ -3,7 +3,7 @@ import { Settings, Database, Satellite, Globe } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 
 export const SettingsPage: React.FC = () => (
-  <div className="p-8 space-y-6">
+  <div className="p-4 sm:p-6 lg:p-8 space-y-5 lg:space-y-6">
     <PageHeader title="Settings" subtitle="Configure data sources and GEE credentials" icon={<Settings size={20} />} />
 
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -112,4 +112,5 @@ export const SettingsPage: React.FC = () => (
     </div>
   </div>
 );
+
 

@@ -40,7 +40,7 @@ export const HistoryPage: React.FC = () => {
   const ndviChange = latest && earliest ? (latest.avg_ndvi - earliest.avg_ndvi).toFixed(3) : '—';
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 lg:space-y-6">
       <PageHeader
         title="Historical Trend Analysis"
         subtitle="Bengaluru LST and vegetation trends · 2022–2024"
@@ -125,4 +125,5 @@ export const HistoryPage: React.FC = () => {
     </div>
   );
 };
+
 

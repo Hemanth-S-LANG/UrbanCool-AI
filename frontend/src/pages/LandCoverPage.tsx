@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet';
 import { Map, Info } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -75,7 +75,7 @@ export const LandCoverPage: React.FC<Props> = ({ globalResult }) => {
   };
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 lg:space-y-6">
       <PageHeader
         title="Land Cover Classification"
         subtitle={`Google Dynamic World · ${areaLabel}`}
@@ -95,7 +95,7 @@ export const LandCoverPage: React.FC<Props> = ({ globalResult }) => {
           <div className="p-3 flex items-center" style={cardSection}>
             <span className="text-sm font-medium" style={textPrimary}>Land Cover Map</span>
           </div>
-          <div style={{ height: 460 }}>
+          <div className="map-container-sm">
             <MapContainer center={mapCenter} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />
               {geojson && (
@@ -160,3 +160,5 @@ export const LandCoverPage: React.FC<Props> = ({ globalResult }) => {
     </div>
   );
 };
+
+

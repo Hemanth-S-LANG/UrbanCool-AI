@@ -75,7 +75,7 @@ export const VegetationPage: React.FC<Props> = ({ globalResult }) => {
   const distColors = ['#166534', '#16a34a', '#86efac', '#6b7280'];
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 lg:space-y-6">
       <PageHeader
         title="Vegetation & NDVI Analysis"
         subtitle={`Sentinel-2 derived NDVI · ${areaLabel}`}
@@ -90,7 +90,7 @@ export const VegetationPage: React.FC<Props> = ({ globalResult }) => {
         </div>
       )}
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { label: 'Avg NDVI', val: stats?.avg_ndvi.toFixed(3), color: 'text-emerald-400' },
           { label: 'Vegetation Cover', val: `${stats?.vegetation_coverage_pct}%`, color: 'text-green-400' },
@@ -109,7 +109,7 @@ export const VegetationPage: React.FC<Props> = ({ globalResult }) => {
           <div className="p-3" style={{ borderBottom: "1px solid var(--border)" }}>
             <span className="text-sm font-medium text-white">NDVI Vegetation Map</span>
           </div>
-          <div style={{ height: 460 }}>
+          <div className="map-container-sm">
             <MapContainer center={mapCenter} zoom={11} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
               <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />
               {geojson && (
@@ -175,5 +175,8 @@ export const VegetationPage: React.FC<Props> = ({ globalResult }) => {
     </div>
   );
 };
+
+
+
 
 
