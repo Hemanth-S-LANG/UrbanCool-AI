@@ -10,6 +10,9 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 
+// Module-level cache — survives page navigation, cleared on browser refresh
+let _defaultLcCache: GeoJSONCollection | null = null;
+
 interface Props {
   globalResult: AnalysisResult | null;
   globalBBox: BBox | null;
@@ -49,8 +52,14 @@ export const LandCoverPage: React.FC<Props> = ({ globalResult }) => {
       setLoading(false);
       return;
     }
+    // Use module-level cache to avoid re-fetching on every navigation
+    if (_defaultLcCache) {
+      setGeojson(_defaultLcCache);
+      setLoading(false);
+      return;
+    }
     fetchLandCover(1)
-      .then(setGeojson)
+      .then(data => { _defaultLcCache = data; setGeojson(data); })
       .catch(() => setError('Failed to load land cover data.'))
       .finally(() => setLoading(false));
   }, [globalResult]);
