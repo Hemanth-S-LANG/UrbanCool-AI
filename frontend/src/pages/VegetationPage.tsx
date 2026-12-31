@@ -9,6 +9,10 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 
+// Module-level cache — survives page navigation, cleared on browser refresh
+let _defaultGeojsonCache: GeoJSONCollection | null = null;
+let _defaultStatsCache: VegetationStats | null = null;
+
 interface Props {
   globalResult: AnalysisResult | null;
   globalBBox: BBox | null;
@@ -58,8 +62,20 @@ export const VegetationPage: React.FC<Props> = ({ globalResult }) => {
       setLoading(false);
       return;
     }
+    // Use module-level cache to avoid re-fetching on every navigation
+    if (_defaultGeojsonCache && _defaultStatsCache) {
+      setGeojson(_defaultGeojsonCache);
+      setStats(_defaultStatsCache);
+      setLoading(false);
+      return;
+    }
     Promise.all([fetchNDVI(1), fetchVegetationStats(1)])
-      .then(([g, s]) => { setGeojson(g); setStats(s); })
+      .then(([g, s]) => {
+        _defaultGeojsonCache = g;
+        _defaultStatsCache = s;
+        setGeojson(g);
+        setStats(s);
+      })
       .catch(() => setError('Failed to load vegetation data.'))
       .finally(() => setLoading(false));
   }, [globalResult]);
