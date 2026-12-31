@@ -1,7 +1,9 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet';
-import { Sparkles, TreePine, Info, Brain, Loader } from 'lucide-react';
-import { fetchRecommendations, fetchGeminiCellRecommendations, fetchGeminiStatus } from '../services/api';
+import { Sparkles, TreePine, Info, Brain, Loader, Key } from 'lucide-react';
+import { fetchRecommendations, fetchGeminiCellRecommendations, validateGroqKey } from '../services/api';
+
+const GROQ_KEY_STORAGE = 'urbanheat-groq-key';
 import type { GeoJSONCollection, GeoJSONFeature, AnalysisResult } from '../types';
 import { priorityColor } from '../utils/colors';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -20,6 +22,9 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
   const [aiAvailable, setAiAvailable] = useState(false);
   const [expandedRec, setExpandedRec] = useState<string | null>(null);
 
+  // Read Groq key from localStorage (set on Global Analysis page)
+  const groqKey = localStorage.getItem(GROQ_KEY_STORAGE) ?? '';
+
   const isGlobal = !!globalResult;
   const areaLabel = globalResult?.area_name ?? 'Bengaluru, Karnataka';
   const mapCenter: [number, number] = globalResult
@@ -28,8 +33,10 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
     : [12.9716, 77.5946];
 
   useEffect(() => {
-    fetchGeminiStatus().then(s => setAiAvailable(s.available)).catch(() => {});
-  }, []);
+    if (groqKey) {
+      validateGroqKey(groqKey).then(r => setAiAvailable(r.valid)).catch(() => {});
+    }
+  }, [groqKey]);
 
   useEffect(() => {
     if (globalResult) {
@@ -67,23 +74,26 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
         </div>
       )}
 
-      {/* AI button */}
-      {aiAvailable && features.length > 0 && (
-        <div className="flex items-center gap-4">
-          <button
-            onClick={async () => {
-              setAiLoading(true);
-              const topCells = features.slice(0, 5).map((f: GeoJSONFeature) => {
-                const p = f.properties;
-                return {
-                  grid_id: p.grid_id as string,
-                  lat: p.latitude as number,
-                  lon: p.longitude as number,
-                  surface_temp: p.surface_temperature as number ?? 0,
-                  ndvi: p.ndvi as number ?? 0,
-                  ndbi: 0,
-                  ndwi: 0,
-                  land_cover: p.land_cover as string ?? 'bare',
+      {/* AI button — only shows if Groq key is active */}
+      {features.length > 0 && (
+        <div className="flex items-center gap-3 flex-wrap">
+          {aiAvailable ? (
+            <button
+              onClick={async () => {
+                setAiLoading(true);
+                const topCells = features.slice(0, 5).map((f: GeoJSONFeature) => {
+                  const p = f.properties;
+                  return {
+                    grid_id: p.grid_id as string,
+                    lat: p.latitude as number,
+                    lon: p.longitude as number,
+                    surface_temp: p.surface_temperature as number ?? 0,
+                    ndvi: p.ndvi as number ?? 0,
+                    ndbi: 0, ndwi: 0,
+                    land_cover: p.land_cover as string ?? 'bare',
+                    suitability_score: p.suitability_score as number ?? 50,
+                  };
+                });
                   suitability_score: p.suitability_score as number ?? 50,
                 };
               });
@@ -92,6 +102,7 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
                   area_name: areaLabel,
                   season_label: (globalResult as AnalysisResult & { season_label?: string })?.season_label ?? 'Summer 2024',
                   cells: topCells,
+                  api_key: groqKey,
                 });
                 const map: Record<string, Record<string, unknown>> = {};
                 result.recommendations.forEach((r: Record<string, unknown>) => {
@@ -114,6 +125,13 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
             <span className="text-xs text-purple-400 flex items-center gap-1">
               <Brain size={12} /> AI analysis ready for {Object.keys(aiRecs).length} locations
             </span>
+          )}
+          ) : (
+            <div className="text-xs rounded-lg px-3 py-2 flex items-center gap-2"
+              style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+              <Key size={12} />
+              Add a free Groq key on the Global Analysis page to enable AI-written recommendations.
+            </div>
           )}
         </div>
       )}

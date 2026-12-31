@@ -14,29 +14,43 @@ from pathlib import Path
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
-_client = None
 _MODEL = "openai/gpt-oss-120b"
 
+# Server-level cached client (used when no per-request key is supplied)
+_server_client = None
 
-def _get_client():
-    global _client
-    if _client:
-        return _client
-    api_key = os.getenv("GROQ_API_KEY", "").strip()
-    if not api_key:
+
+def _get_client(api_key: str = ""):
+    """
+    Return a Groq client.
+    - If a per-request api_key is provided, create a fresh client for it.
+    - Otherwise fall back to the server-level key from .env.
+    """
+    global _server_client
+
+    # Per-request key takes priority (user's own key)
+    key = api_key.strip() if api_key else os.getenv("GROQ_API_KEY", "").strip()
+    if not key:
         return None
+
+    # If using the server key, cache the client
+    is_server_key = (key == os.getenv("GROQ_API_KEY", "").strip())
+    if is_server_key and _server_client:
+        return _server_client
+
     try:
         from groq import Groq
-        _client = Groq(api_key=api_key)
-        print(f"Groq AI ready — model: {_MODEL}")
-        return _client
+        client = Groq(api_key=key)
+        if is_server_key:
+            _server_client = client
+        return client
     except Exception as e:
         print(f"Groq init failed: {e}")
         return None
 
 
-def _chat(prompt: str, max_tokens: int = 500) -> Optional[str]:
-    client = _get_client()
+def _chat(prompt: str, max_tokens: int = 500, api_key: str = "") -> Optional[str]:
+    client = _get_client(api_key)
     if not client:
         return None
     try:
@@ -103,6 +117,7 @@ def gemini_recommend(
     ndbi: float, ndwi: float,
     land_cover: str, suitability_score: float,
     area_name: str, season_label: str,
+    api_key: str = "",
 ) -> Optional[dict]:
     """
     Generate a specific, data-driven green-space recommendation
@@ -126,7 +141,7 @@ def gemini_recommend(
 Context for the values — Location near {area_name} ({season_label}):
 LST {surface_temp:.1f}C ({heat_level} heat), NDVI {ndvi:.3f} ({veg_level} vegetation), NDBI {ndbi:.3f}, land cover: {land_cover}, suitability score: {suitability_score:.0f}/100. Coordinates: {lat:.4f}N {lon:.4f}E."""
 
-    text = _chat(prompt, max_tokens=600)
+    text = _chat(prompt, max_tokens=600, api_key=api_key)
     if not text:
         return None
     result = _extract_json(text)
@@ -144,6 +159,7 @@ def gemini_area_summary(
     avg_ndvi: float, hotspot_count: int,
     total_grids: int, land_cover_distribution: dict,
     top_recommendations: list,
+    api_key: str = "",
 ) -> Optional[str]:
     """
     Write a 3-sentence intelligent summary of the entire analysed area.
@@ -168,8 +184,8 @@ Satellite data for {area_name} ({season_label}):
 
 Write exactly 3 sentences analyzing this area's urban heat island situation and what should be prioritised. Be specific to these numbers. No bullet points, no headers, no JSON."""
 
-    return _chat(prompt, max_tokens=300)
+    return _chat(prompt, max_tokens=300, api_key=api_key)
 
 
-def is_gemini_available() -> bool:
-    return _get_client() is not None
+def is_gemini_available(api_key: str = "") -> bool:
+    return _get_client(api_key) is not None

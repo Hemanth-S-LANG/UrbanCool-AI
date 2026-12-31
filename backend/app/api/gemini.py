@@ -1,7 +1,7 @@
 """
-Gemini AI recommendation endpoint.
-Called from the frontend after an analysis completes —
-passes satellite data for specific cells and gets AI-generated recommendations.
+AI recommendation endpoint using Groq.
+Accepts an optional per-request api_key so each user can supply
+their own Groq key — the server key is never used for public deployments.
 """
 
 from fastapi import APIRouter
@@ -12,7 +12,7 @@ from app.services.gemini_service import (
     gemini_recommend, gemini_area_summary, is_gemini_available
 )
 
-router = APIRouter(prefix="/api/gemini", tags=["Gemini AI"])
+router = APIRouter(prefix="/api/gemini", tags=["Groq AI"])
 
 
 class CellData(BaseModel):
@@ -31,6 +31,7 @@ class CellRecommendRequest(BaseModel):
     area_name: str = "Custom Area"
     season_label: str = "Summer 2024"
     cells: List[CellData]
+    api_key: str = ""   # user-supplied Groq key (optional)
 
 
 class AreaSummaryRequest(BaseModel):
@@ -43,33 +44,48 @@ class AreaSummaryRequest(BaseModel):
     total_grids: int
     land_cover_distribution: dict
     top_recommendations: List[dict] = []
+    api_key: str = ""   # user-supplied Groq key (optional)
 
 
 @router.get("/status")
-def gemini_status():
+def groq_status():
+    """Check if the server-level Groq key is configured."""
+    server_available = is_gemini_available()
     return {
-        "available": is_gemini_available(),
+        "server_key_available": server_available,
         "model": "openai/gpt-oss-120b (Groq)",
         "provider": "Groq",
-        "note": "Free tier — 30 requests/minute, 14,400/day. Get key at console.groq.com"
+        "note": "Users can supply their own free Groq key at console.groq.com",
+    }
+
+
+@router.post("/validate-key")
+def validate_key(payload: dict):
+    """Let the frontend test if a user-provided key works."""
+    key = payload.get("api_key", "").strip()
+    if not key:
+        return {"valid": False, "message": "No key provided"}
+    ok = is_gemini_available(api_key=key)
+    return {
+        "valid": ok,
+        "message": "Key works ✓" if ok else "Key invalid or Groq unreachable",
     }
 
 
 @router.post("/recommend")
 def get_cell_recommendations(req: CellRecommendRequest):
     """
-    Get Gemini AI recommendations for up to 5 cells at once.
-    Each cell gets a unique, data-driven recommendation based on its
-    actual satellite measurements.
+    Get AI recommendations for up to 5 cells.
+    Uses req.api_key (user key) if provided, else server key, else returns 503.
     """
-    if not is_gemini_available():
+    effective_key = req.api_key.strip()
+    if not is_gemini_available(api_key=effective_key):
         return JSONResponse(status_code=503, content={
-            "error": "Gemini API not configured.",
-            "setup": "Add GEMINI_API_KEY to backend/.env"
+            "error": "No Groq API key available.",
+            "setup": "Enter your free Groq key at console.groq.com in the AI Key field on the page.",
         })
 
     results = []
-    # Limit to top 5 to stay within free tier rate limits
     for cell in req.cells[:5]:
         rec = gemini_recommend(
             lat=cell.lat, lon=cell.lon,
@@ -79,6 +95,7 @@ def get_cell_recommendations(req: CellRecommendRequest):
             suitability_score=cell.suitability_score,
             area_name=req.area_name,
             season_label=req.season_label,
+            api_key=effective_key,
         )
         results.append({
             "grid_id": cell.grid_id,
@@ -89,7 +106,7 @@ def get_cell_recommendations(req: CellRecommendRequest):
         })
 
     return JSONResponse(
-        content={"recommendations": results, "powered_by": "Gemini 1.5 Flash"},
+        content={"recommendations": results, "powered_by": "Groq (openai/gpt-oss-120b)"},
         media_type="application/json; charset=utf-8"
     )
 
@@ -97,14 +114,15 @@ def get_cell_recommendations(req: CellRecommendRequest):
 @router.post("/area-summary")
 def get_area_summary(req: AreaSummaryRequest):
     """
-    Get Gemini AI to write an intelligent summary paragraph
-    for the entire analysed area.
+    Generate an intelligent area summary paragraph.
+    Uses req.api_key (user key) if provided, else server key, else returns None gracefully.
     """
-    if not is_gemini_available():
-        return JSONResponse(status_code=503, content={
-            "error": "Gemini API not configured.",
-            "setup": "Add GEMINI_API_KEY to backend/.env"
-        })
+    effective_key = req.api_key.strip()
+    if not is_gemini_available(api_key=effective_key):
+        return JSONResponse(
+            content={"summary": None, "available": False, "powered_by": "Groq"},
+            media_type="application/json; charset=utf-8"
+        )
 
     summary = gemini_area_summary(
         area_name=req.area_name,
@@ -116,13 +134,10 @@ def get_area_summary(req: AreaSummaryRequest):
         total_grids=req.total_grids,
         land_cover_distribution=req.land_cover_distribution,
         top_recommendations=req.top_recommendations,
+        api_key=effective_key,
     )
 
     return JSONResponse(
-        content={
-            "summary": summary,
-            "powered_by": "Gemini 1.5 Flash",
-            "available": summary is not None,
-        },
+        content={"summary": summary, "available": summary is not None, "powered_by": "Groq"},
         media_type="application/json; charset=utf-8"
     )

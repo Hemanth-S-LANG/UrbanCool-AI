@@ -45,8 +45,11 @@ export const startAnalysis = (payload: {
 export const fetchSeasons = (): Promise<{ key: string; label: string }[]> =>
   api.get('/api/analyze/seasons').then(r => r.data);
 
-export const fetchGeminiStatus = (): Promise<{ available: boolean }> =>
-  api.get('/api/gemini/status').then(r => r.data);
+export const fetchGeminiStatus = (): Promise<{ server_key_available: boolean; available?: boolean }> =>
+  api.get('/api/gemini/status').then(r => ({ ...r.data, available: r.data.server_key_available }));
+
+export const validateGroqKey = (api_key: string): Promise<{ valid: boolean; message: string }> =>
+  api.post('/api/gemini/validate-key', { api_key }).then(r => r.data);
 
 export const fetchGeminiAreaSummary = (payload: {
   area_name: string;
@@ -58,6 +61,7 @@ export const fetchGeminiAreaSummary = (payload: {
   total_grids: number;
   land_cover_distribution: Record<string, number>;
   top_recommendations: Record<string, unknown>[];
+  api_key?: string;
 }): Promise<{ summary: string; available: boolean }> =>
   api.post('/api/gemini/area-summary', payload).then(r => r.data);
 
@@ -69,6 +73,7 @@ export const fetchGeminiCellRecommendations = (payload: {
     ndvi: number; ndbi: number; ndwi: number;
     land_cover: string; suitability_score: number; grid_id: string;
   }[];
+  api_key?: string;
 }): Promise<{ recommendations: Record<string, unknown>[] }> =>
   api.post('/api/gemini/recommend', payload).then(r => r.data);
 
