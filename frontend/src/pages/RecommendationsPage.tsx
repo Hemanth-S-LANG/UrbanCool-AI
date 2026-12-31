@@ -78,59 +78,58 @@ export const RecommendationsPage: React.FC<Props> = ({ globalResult }) => {
       {features.length > 0 && (
         <div className="flex items-center gap-3 flex-wrap">
           {aiAvailable ? (
-            <button
-              onClick={async () => {
-                setAiLoading(true);
-                const topCells = features.slice(0, 5).map((f: GeoJSONFeature) => {
-                  const p = f.properties;
-                  return {
-                    grid_id: p.grid_id as string,
-                    lat: p.latitude as number,
-                    lon: p.longitude as number,
-                    surface_temp: p.surface_temperature as number ?? 0,
-                    ndvi: p.ndvi as number ?? 0,
-                    ndbi: 0, ndwi: 0,
-                    land_cover: p.land_cover as string ?? 'bare',
-                    suitability_score: p.suitability_score as number ?? 50,
-                  };
-                });
-                  suitability_score: p.suitability_score as number ?? 50,
-                };
-              });
-              try {
-                const result = await fetchGeminiCellRecommendations({
-                  area_name: areaLabel,
-                  season_label: (globalResult as AnalysisResult & { season_label?: string })?.season_label ?? 'Summer 2024',
-                  cells: topCells,
-                  api_key: groqKey,
-                });
-                const map: Record<string, Record<string, unknown>> = {};
-                result.recommendations.forEach((r: Record<string, unknown>) => {
-                  if (r.grid_id && !r.fallback) {
-                    map[r.grid_id as string] = r.gemini_recommendation as Record<string, unknown>;
-                  }
-                });
-                setAiRecs(map);
-              } catch { /* fail silently */ }
-              finally { setAiLoading(false); }
-            }}
-            disabled={aiLoading}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-purple-500/20 border border-purple-500/40 text-purple-400 hover:bg-purple-500/30 transition-all disabled:opacity-50"
-          >
-            {aiLoading
-              ? <><Loader size={15} className="animate-spin" /> Generating AI recommendations...</>
-              : <><Brain size={15} /> Get AI Recommendations for Top 5</>}
-          </button>
-          {Object.keys(aiRecs).length > 0 && (
-            <span className="text-xs text-purple-400 flex items-center gap-1">
-              <Brain size={12} /> AI analysis ready for {Object.keys(aiRecs).length} locations
-            </span>
-          )}
+            <>
+              <button
+                onClick={async () => {
+                  setAiLoading(true);
+                  const topCells = features.slice(0, 5).map((f: GeoJSONFeature) => {
+                    const p = f.properties;
+                    return {
+                      grid_id: p.grid_id as string,
+                      lat: p.latitude as number,
+                      lon: p.longitude as number,
+                      surface_temp: (p.surface_temperature as number) ?? 0,
+                      ndvi: (p.ndvi as number) ?? 0,
+                      ndbi: 0, ndwi: 0,
+                      land_cover: (p.land_cover as string) ?? 'bare',
+                      suitability_score: (p.suitability_score as number) ?? 50,
+                    };
+                  });
+                  try {
+                    const result = await fetchGeminiCellRecommendations({
+                      area_name: areaLabel,
+                      season_label: (globalResult as AnalysisResult & { season_label?: string })?.season_label ?? 'Summer 2024',
+                      cells: topCells,
+                      api_key: groqKey,
+                    });
+                    const map: Record<string, Record<string, unknown>> = {};
+                    result.recommendations.forEach((r: Record<string, unknown>) => {
+                      if (r.grid_id && !r.fallback) {
+                        map[r.grid_id as string] = r.gemini_recommendation as Record<string, unknown>;
+                      }
+                    });
+                    setAiRecs(map);
+                  } catch { /* fail silently */ }
+                  finally { setAiLoading(false); }
+                }}
+                disabled={aiLoading}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-purple-500/20 border border-purple-500/40 text-purple-400 hover:bg-purple-500/30 transition-all disabled:opacity-50"
+              >
+                {aiLoading
+                  ? <><Loader size={15} className="animate-spin" /> Generating...</>
+                  : <><Brain size={15} /> Get AI Recommendations (Top 5)</>}
+              </button>
+              {Object.keys(aiRecs).length > 0 && (
+                <span className="text-xs text-purple-400 flex items-center gap-1">
+                  <Brain size={12} /> AI ready for {Object.keys(aiRecs).length} locations
+                </span>
+              )}
+            </>
           ) : (
             <div className="text-xs rounded-lg px-3 py-2 flex items-center gap-2"
               style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
               <Key size={12} />
-              Add a free Groq key on the Global Analysis page to enable AI-written recommendations.
+              Add a free Groq key on the Global Analysis page to enable AI recommendations.
             </div>
           )}
         </div>
