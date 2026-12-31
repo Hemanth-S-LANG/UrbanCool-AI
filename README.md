@@ -1,94 +1,68 @@
 # UrbanHeat AI 🌡️🌿
 
-**Urban Heat Island Detection & Green Space Suitability Platform**
+**Urban Heat Island Detection & Green Space Recommendation System**
 
-> Addresses UN SDG 13 — Climate Action · SDG 11 — Sustainable Cities and Communities
+> UN SDG 13 — Climate Action · SDG 11 — Sustainable Cities and Communities
 
 ---
 
 ## What it does
 
-UrbanHeat AI is a full-stack geospatial intelligence platform that:
+UrbanHeat AI uses real satellite imagery to:
 
-- Lets you **draw any area on Earth** (rectangle) and run instant satellite analysis on it
-- Detects **Urban Heat Island zones** using real Land Surface Temperature from Landsat 8/9
-- Analyses **vegetation coverage** using NDVI, NDBI, NDWI from Sentinel-2
-- Classifies **land cover** (trees, grass, built-up, water, bare ground, shrub, crops) using Google Dynamic World
-- Scores **green space suitability** using a weighted environmental formula per grid cell
-- Shows **historical temperature and vegetation trends** for Bengaluru (2022–2024)
-- Displays all results on an **interactive map** with clickable grid cells
-
----
-
-## Screenshots
-
-| Page | Description |
-|------|-------------|
-| Overview | City-level KPI cards + heat risk pie chart + land cover bar chart |
-| 🌍 Global Analysis | Draw any area anywhere → live satellite analysis |
-| Heatmap | Click any grid cell → exact LST, NDVI, risk level |
-| Vegetation | NDVI map with green/sparse/built-up zones |
-| Land Cover | Google Dynamic World classification map |
-| Green Space Score | Per-cell suitability scoring with full explanation |
-| Historical Trends | LST and vegetation trend charts 2022–2024 |
+- Detect **Urban Heat Island zones** using Land Surface Temperature (LST) from Landsat 8/9
+- Analyse **vegetation coverage** using NDVI, NDBI, NDWI from Sentinel-2
+- Classify **land cover** (trees, grass, built-up, water, bare, shrub, crops) via Google Dynamic World
+- Score **green space suitability** per grid cell using a weighted environmental formula
+- Generate **AI-written recommendations** per location via Groq (user's own free key)
+- Draw **any area on Earth** and run live satellite analysis on it
+- Show **historical trends** for Bengaluru (2022–2024)
+- Support **dark and light themes**, fully **mobile responsive**
 
 ---
 
 ## Quick Start
 
 ### Prerequisites
-
 - Python 3.11
 - Node.js 18+
-- PostgreSQL 18 (must be installed and running)
+- PostgreSQL 18
 
-### 1. Clone / navigate to project
-
+### 1. Database (first time only)
 ```powershell
-cd "d:\Mini Project 5th sem\UrbanHeat-AI"
-```
-
-### 2. Database setup (first time only)
-
-```powershell
-# Replace YOUR_PASSWORD with your PostgreSQL password
-$env:PGPASSWORD='YOUR_PASSWORD'
+$env:PGPASSWORD='YOUR_PG_PASSWORD'
 & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -c "CREATE DATABASE urbanheat_ai;"
 & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -d urbanheat_ai -f "backend\app\database\schema.sql"
 ```
 
-### 3. Backend
-
+### 2. Backend
 ```powershell
-cd "d:\Mini Project 5th sem\UrbanHeat-AI\backend"
+cd backend
 
-# First time only — create venv and install dependencies
+# First time
 py -3.11 -m venv .venv
 .\.venv\Scripts\pip.exe install -r requirements.txt
 
-# Every time — start the server
+# Every time
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-### 4. Frontend
-
+### 3. Frontend
 ```powershell
-cd "d:\Mini Project 5th sem\UrbanHeat-AI\frontend"
+cd frontend
 
-# First time only
+# First time
 npm install
 
-# Every time — start the dev server
+# Every time
 npm run dev
 ```
 
-### 5. Open in browser
-
-| URL | What it is |
-|-----|-----------|
-| http://localhost:5173 | The app |
-| http://localhost:8000/docs | Interactive API documentation |
-| http://localhost:8000 | Backend health check |
+### 4. Open
+| URL | What |
+|-----|------|
+| http://localhost:5173 | App |
+| http://localhost:8000/docs | API docs |
 
 ---
 
@@ -96,56 +70,51 @@ npm run dev
 
 ```
 UrbanHeat-AI/
+├── frontend/src/
+│   ├── pages/
+│   │   ├── GlobalAnalysisPage.tsx   # Draw area → live satellite analysis + localStorage cache
+│   │   ├── OverviewPage.tsx         # Dashboard KPIs and charts
+│   │   ├── HeatmapPage.tsx          # LST heatmap, click cell for analysis
+│   │   ├── VegetationPage.tsx       # NDVI map
+│   │   ├── LandCoverPage.tsx        # Google Dynamic World map
+│   │   ├── RecommendationsPage.tsx  # Green space scoring + Groq AI
+│   │   ├── HistoryPage.tsx          # Historical trends 2022–2024
+│   │   └── SettingsPage.tsx         # About page — how to use, data explained
+│   ├── components/
+│   │   ├── Sidebar.tsx              # Navigation + hamburger menu (mobile)
+│   │   └── ui/                      # KpiCard, PageHeader, LoadingSpinner, ErrorBanner
+│   ├── hooks/useTheme.ts            # Dark/light theme toggle, localStorage persist
+│   ├── services/api.ts              # All Axios API calls
+│   ├── types/index.ts               # TypeScript interfaces
+│   ├── utils/
+│   │   ├── colors.ts                # Heat risk / NDVI / land cover color helpers
+│   │   ├── theme.ts                 # CSS variable style helpers
+│   │   └── analysisCache.ts         # localStorage analysis cache (7-day expiry, last 5)
+│   └── layouts/MainLayout.tsx       # Responsive layout with mobile drawer
 │
-├── frontend/                    # React + Vite + TypeScript + Tailwind CSS
-│   └── src/
-│       ├── pages/
-│       │   ├── GlobalAnalysisPage.tsx   # Draw on map → live satellite analysis
-│       │   ├── OverviewPage.tsx         # Dashboard KPIs and charts
-│       │   ├── HeatmapPage.tsx          # LST heatmap + cell click analysis
-│       │   ├── VegetationPage.tsx       # NDVI map
-│       │   ├── LandCoverPage.tsx        # Google Dynamic World map
-│       │   ├── RecommendationsPage.tsx  # Green space suitability (Bengaluru)
-│       │   ├── HistoryPage.tsx          # Historical trend charts
-│       │   └── SettingsPage.tsx         # GEE credentials + DB status
-│       ├── components/
-│       │   ├── Sidebar.tsx
-│       │   └── ui/                      # KpiCard, PageHeader, LoadingSpinner, ErrorBanner
-│       ├── services/api.ts              # All Axios API calls
-│       ├── types/index.ts               # TypeScript interfaces
-│       └── utils/colors.ts             # Color mapping helpers
+├── backend/app/
+│   ├── main.py                      # FastAPI app + startup cache warmup
+│   ├── api/
+│   │   ├── analyze.py               # POST /api/analyze/area — global bbox analysis
+│   │   ├── dashboard.py             # GET /api/dashboard/summary (10-min cache)
+│   │   ├── temperature.py           # GET /api/temperature/* (10-min cache)
+│   │   ├── vegetation.py            # GET /api/vegetation/* (10-min cache)
+│   │   ├── landcover.py             # GET /api/landcover/* (10-min cache)
+│   │   ├── recommendations.py       # GET /api/recommendations/*
+│   │   ├── history.py               # GET /api/history/*
+│   │   └── gemini.py                # POST /api/gemini/* — Groq AI (per-user key)
+│   ├── services/
+│   │   ├── gee_service.py           # Live GEE: Landsat LST + Sentinel-2 + Dynamic World
+│   │   ├── gemini_service.py        # Groq AI recommendations (openai/gpt-oss-120b)
+│   │   └── sample_data.py           # Bengaluru fallback sample data
+│   ├── core/
+│   │   ├── config.py                # Pydantic settings
+│   │   └── seasons.py               # Season → date range mapping
+│   └── database/
+│       ├── connection.py            # SQLAlchemy engine
+│       └── schema.sql               # Only study_areas table (analysis stored in browser)
 │
-├── backend/                     # FastAPI + Python 3.11
-│   ├── app/
-│   │   ├── main.py                      # FastAPI app + CORS + router registration
-│   │   ├── api/
-│   │   │   ├── analyze.py               # POST /api/analyze/area — global bbox analysis
-│   │   │   ├── dashboard.py             # GET /api/dashboard/summary + gee-status
-│   │   │   ├── temperature.py           # GET /api/temperature/heatmap + statistics
-│   │   │   ├── vegetation.py            # GET /api/vegetation/ndvi + statistics
-│   │   │   ├── landcover.py             # GET /api/landcover/{id}
-│   │   │   ├── recommendations.py       # GET /api/recommendations/{id}
-│   │   │   ├── history.py               # GET /api/history/{area_id}
-│   │   │   ├── areas.py                 # GET /api/areas
-│   │   │   └── satellite.py             # POST /api/satellite/analyze
-│   │   ├── services/
-│   │   │   ├── gee_service.py           # Live GEE: Landsat LST + Sentinel-2 + Dynamic World
-│   │   │   └── sample_data.py           # Realistic Bengaluru sample data (fallback)
-│   │   ├── core/config.py               # Pydantic settings from .env
-│   │   └── database/
-│   │       ├── connection.py            # SQLAlchemy engine + session
-│   │       └── schema.sql               # PostgreSQL table definitions
-│   ├── requirements.txt
-│   ├── .env                             # Credentials (never commit this)
-│   └── .env.example                     # Template with placeholder values
-│
-├── data/
-│   ├── sample/                          # Reserved for sample GeoTIFF files
-│   └── processed/                       # Reserved for processed raster outputs
-│
-├── docs/
-├── .gitignore
-└── README.md
+└── data/
 ```
 
 ---
@@ -154,38 +123,22 @@ UrbanHeat-AI/
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/` | Health check + GEE status |
-| GET | `/api/dashboard/summary` | City-level KPI summary |
+| GET | `/` | Health + GEE status |
+| GET | `/api/dashboard/summary` | City KPI summary |
 | GET | `/api/dashboard/gee-status` | GEE connection status |
-| GET | `/api/areas` | List of study areas |
-| POST | `/api/analyze/area` | **Global bbox analysis** — any area on Earth |
-| GET | `/api/temperature/heatmap/{id}` | LST GeoJSON (live or sample) |
-| GET | `/api/temperature/statistics/{id}` | Temperature statistics |
+| GET | `/api/areas` | Study areas |
+| POST | `/api/analyze/area` | **Global bbox analysis — any area on Earth** |
+| GET | `/api/analyze/seasons` | Available season options |
+| GET | `/api/temperature/heatmap/{id}` | LST GeoJSON |
+| GET | `/api/temperature/statistics/{id}` | Temperature stats |
 | GET | `/api/vegetation/ndvi/{id}` | NDVI GeoJSON |
-| GET | `/api/vegetation/statistics/{id}` | Vegetation statistics |
+| GET | `/api/vegetation/statistics/{id}` | Vegetation stats |
 | GET | `/api/landcover/{id}` | Land cover GeoJSON |
-| GET | `/api/recommendations/{id}` | Green space suitability GeoJSON |
+| GET | `/api/recommendations/{id}` | Green space scoring GeoJSON |
 | GET | `/api/history/{area_id}` | Historical records |
-
-Full interactive docs with request/response schemas: **http://localhost:8000/docs**
-
-### Global Analysis Request Body
-
-```json
-POST /api/analyze/area
-{
-  "min_lat": 12.834,
-  "max_lat": 13.139,
-  "min_lon": 77.460,
-  "max_lon": 77.782,
-  "start_date": "2024-03-01",
-  "end_date": "2024-05-30",
-  "grid_size": 15,
-  "area_name": "Bengaluru"
-}
-```
-
-Accepts any bounding box on Earth. Returns temperature, vegetation, land cover and suitability layers.
+| POST | `/api/gemini/recommend` | Groq AI cell recommendations |
+| POST | `/api/gemini/area-summary` | Groq AI area summary |
+| POST | `/api/gemini/validate-key` | Validate user's Groq key |
 
 ---
 
@@ -197,90 +150,70 @@ Accepts any bounding box on Earth. Returns temperature, vegetation, land cover a
 | Sentinel-2 | `COPERNICUS/S2_SR_HARMONIZED` | NDVI, NDBI, NDWI |
 | Google Dynamic World | `GOOGLE/DYNAMICWORLD/V1` | Land cover classification |
 
-### LST Calculation (official NASA scaling)
+**LST formula:** `DN × 0.00341802 + 149.0 − 273.15` (Band ST_B10, NASA official scaling)
 
-```
-Temperature (Kelvin) = DN × 0.00341802 + 149.0
-Temperature (Celsius) = Temperature (Kelvin) − 273.15
-```
-
-Band used: `ST_B10` from Landsat Collection 2 Level-2.
-
-### Vegetation Indices
-
-```
-NDVI = (B8 − B4) / (B8 + B4)    # Vegetation
-NDBI = (B11 − B8) / (B11 + B8)  # Built-up
-NDWI = (B3 − B8) / (B3 + B8)    # Water
-```
+**NDVI formula:** `(B8 − B4) / (B8 + B4)`
 
 ---
 
 ## Google Earth Engine Setup
 
-GEE is **already configured** for this project. The service account credentials are in `backend/.env` and `backend/gee-key.json`.
+GEE credentials are already configured in `backend/.env`. To reconfigure on a new machine:
 
-If you need to reconfigure (e.g. on a new machine):
-
-1. Go to https://console.cloud.google.com → IAM & Admin → Service Accounts
-2. Download a new JSON key for `urbanheat-ai@smart-axis-516914-v6.iam.gserviceaccount.com`
-3. Place it in `backend/gee-key.json`
-4. Register the service account at https://signup.earthengine.google.com/#!/service_accounts
-5. Update `backend/.env`:
+1. Create a service account at Google Cloud Console → IAM & Admin → Service Accounts
+2. Download the JSON key
+3. Register at https://signup.earthengine.google.com/#!/service_accounts
+4. Update `backend/.env`:
 
 ```env
-GEE_SERVICE_ACCOUNT=urbanheat-ai@smart-axis-516914-v6.iam.gserviceaccount.com
+GEE_SERVICE_ACCOUNT=your-sa@project.iam.gserviceaccount.com
 GEE_KEY_FILE=gee-key.json
 DATA_MODE=live
 ```
 
-The backend automatically falls back to sample data if GEE is unavailable.
+---
+
+## Groq AI Setup (per user)
+
+Each user supplies their own free Groq key — no cost to the server.
+
+1. Go to **https://console.groq.com** → sign up free (no credit card)
+2. API Keys → Create API Key (starts with `gsk_`)
+3. Paste it in the app: **Global Analysis page → AI Key field**
+
+The key is stored in the user's browser localStorage only. The backend accepts it as a request field and never stores it.
 
 ---
 
-## Green Space Suitability Scoring
+## Data Storage
 
-Each grid cell gets a score from 0–100 based on its satellite measurements:
+Analysis results are stored in the **user's browser localStorage** (not the database):
+- Last 5 analyses cached with 7-day expiry
+- Loads instantly on revisit — no GEE call needed
+- Auto-expires to keep data fresh
 
-| Factor | Weight | Data Source |
-|--------|--------|-------------|
+PostgreSQL stores only the `study_areas` table (city names and coordinates — static, tiny).
+
+---
+
+## Green Space Scoring
+
+| Factor | Weight | Source |
+|--------|--------|--------|
 | Heat Score (from LST) | 35% | Landsat 8/9 |
 | Vegetation Deficiency (from NDVI) | 25% | Sentinel-2 |
-| Open Land Suitability (from land cover class) | 25% | Google Dynamic World |
-| Accessibility (proximity to area centre) | 15% | Computed |
+| Open Land Suitability (land cover) | 25% | Google Dynamic World |
+| Accessibility (proximity to centre) | 15% | Computed |
 
-**Formula:**
-```
-Score = 0.35 × Heat + 0.25 × Veg_Deficiency + 0.25 × Open_Land + 0.15 × Accessibility
-```
+Unsuitable land (built-up, water) is excluded automatically.
 
-Unsuitable land (built-up, water bodies) is automatically excluded from recommendations.
-
-> ⚠ Scores indicate **environmental potential** only. Land ownership, planning permissions and feasibility are not considered.
+> Scores indicate environmental potential only — not verified land ownership or planning permissions.
 
 ---
 
-## Heat Risk Classification
+## Performance
 
-| LST Range | Risk Level | Map Colour |
-|-----------|-----------|------------|
-| < 32°C | Low | Green |
-| 32–36°C | Moderate | Yellow |
-| 36–40°C | High | Orange |
-| > 40°C | Very High | Red |
-
----
-
-## Data Mode
-
-The backend has two modes that switch automatically:
-
-| Mode | When | What data |
-|------|------|-----------|
-| **Live** | GEE credentials present and valid | Real Landsat + Sentinel-2 measurements |
-| **Sample** | GEE unavailable or not configured | Realistic Bengaluru values from published UHI research |
-
-The frontend shows a badge indicating which mode is active.
+All GEE API calls are cached server-side for 10 minutes. On server startup, caches for temperature, vegetation, and land cover are pre-warmed automatically — so the first user visit is fast.
 
 ---
 
@@ -291,40 +224,35 @@ The frontend shows a badge indicating which mode is active.
 | Frontend | React 18 · Vite · TypeScript · Tailwind CSS |
 | Maps | React-Leaflet · Leaflet |
 | Charts | Recharts |
-| HTTP | Axios |
-| Icons | Lucide React |
 | Backend | FastAPI · Uvicorn · Python 3.11 |
-| Validation | Pydantic v2 |
-| Database ORM | SQLAlchemy 2 |
-| Database | PostgreSQL 18 |
-| Satellite data | Google Earth Engine Python API |
-| Satellite sources | Landsat 8/9 · Sentinel-2 · Google Dynamic World |
+| Database | PostgreSQL 18 · SQLAlchemy |
+| Satellite | Google Earth Engine Python API |
+| AI | Groq (openai/gpt-oss-120b) |
 
 ---
 
 ## Important Notes
 
-- **LST ≠ air temperature.** Land Surface Temperature is measured by satellite and reflects the temperature of the ground surface, not the air temperature you experience outdoors. It is typically 5–15°C higher than ambient air temperature in urban areas.
-- **Suitability scores are not AI predictions.** They are computed from a weighted environmental formula using real satellite measurements.
-- **Google Dynamic World** is the only pretrained ML model used — a CNN trained by Google and WRI on 5 billion Sentinel-2 pixels to classify land cover into 9 classes.
-- **Never commit** `backend/.env` or `backend/gee-key.json` to version control. Both are in `.gitignore`.
+- **LST ≠ air temperature.** Land Surface Temperature is 5–15°C higher than air temperature in urban areas.
+- **Google Dynamic World** is the only pretrained ML model — a CNN trained by Google/WRI on 5 billion Sentinel-2 pixels.
+- The scoring formula is a weighted environmental index, not a neural network prediction.
+- Never commit `backend/.env` or `backend/gee-key.json` — both are in `.gitignore`.
 
 ---
 
 ## Environment Variables
 
-`backend/.env` (never commit this file):
-
+`backend/.env`:
 ```env
-DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/urbanheat_ai
+DATABASE_URL=postgresql://postgres:PASSWORD@localhost:5432/urbanheat_ai
 CORS_ORIGINS=http://localhost:5173
-GEE_SERVICE_ACCOUNT=your-service-account@project.iam.gserviceaccount.com
+GEE_SERVICE_ACCOUNT=your-sa@project.iam.gserviceaccount.com
 GEE_KEY_FILE=gee-key.json
 DATA_MODE=live
+GROQ_API_KEY=gsk_...   # optional server key, users can supply their own
 ```
 
 `frontend/.env`:
-
 ```env
 VITE_API_BASE_URL=http://localhost:8000
 ```
