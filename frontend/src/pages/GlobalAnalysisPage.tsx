@@ -4,16 +4,17 @@ import L from 'leaflet';
 import {
   Globe, Thermometer, Leaf, Map as MapIcon, Sparkles,
   AlertTriangle, Loader, Info, MousePointer, Square, Trash2,
-  Brain, Circle,
+  Brain, Circle, Key, CheckCircle, XCircle,
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import axios from 'axios';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
-import { fetchSeasons, fetchGeminiAreaSummary, fetchGeminiStatus } from '../services/api';
+import { fetchSeasons, fetchGeminiAreaSummary, validateGroqKey, fetchGeminiCellRecommendations } from '../services/api';
 import type { BBox, AnalysisResult } from '../types';
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
+const GROQ_KEY_STORAGE = 'urbanheat-groq-key';
 
 const HEAT_COLORS: Record<string, string> = {
   low: '#6ee7b7', moderate: '#fde047', high: '#f97316', very_high: '#dc2626',
@@ -209,10 +210,52 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
   const [selectedRec, setSelectedRec] = useState<Record<string, unknown> | null>(null);
   const [drawShape, setDrawShape] = useState<'rectangle' | 'circle'>('rectangle');
 
-  // Load seasons and Gemini status on mount
+  // ── Groq key (user-supplied, stored in localStorage) ──
+  const [groqKey, setGroqKey] = useState(() => localStorage.getItem(GROQ_KEY_STORAGE) ?? '');
+  const [groqKeyInput, setGroqKeyInput] = useState('');
+  const [groqKeyStatus, setGroqKeyStatus] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
+  const [showKeyInput, setShowKeyInput] = useState(false);
+
+  // Persist key to localStorage whenever it changes
+  useEffect(() => {
+    if (groqKey) localStorage.setItem(GROQ_KEY_STORAGE, groqKey);
+    else localStorage.removeItem(GROQ_KEY_STORAGE);
+  }, [groqKey]);
+
+  const handleSaveKey = async () => {
+    const k = groqKeyInput.trim();
+    if (!k) return;
+    setGroqKeyStatus('checking');
+    try {
+      const res = await validateGroqKey(k);
+      if (res.valid) {
+        setGroqKey(k);
+        setGroqKeyStatus('valid');
+        setGeminiAvailable(true);
+        setShowKeyInput(false);
+        setGroqKeyInput('');
+      } else {
+        setGroqKeyStatus('invalid');
+      }
+    } catch {
+      setGroqKeyStatus('invalid');
+    }
+  };
+
+  const handleRemoveKey = () => {
+    setGroqKey('');
+    setGeminiAvailable(false);
+    setGroqKeyStatus('idle');
+  };
+
+  // Load seasons on mount; check if stored key is still valid
   useEffect(() => {
     fetchSeasons().then(setSeasons).catch(() => {});
-    fetchGeminiStatus().then(s => setGeminiAvailable(s.available)).catch(() => {});
+    if (groqKey) {
+      validateGroqKey(groqKey)
+        .then(r => setGeminiAvailable(r.valid))
+        .catch(() => setGeminiAvailable(false));
+    }
   }, []);
 
   const startDrawing = () => {
@@ -273,8 +316,8 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
       setGlobalBBox({ ...bbox, area_name: areaName || 'Custom Area' });
       setGlobalResult(res.data);
 
-      // Fire Gemini area summary in background (non-blocking)
-      if (geminiAvailable) {
+      // Fire Groq AI area summary in background (non-blocking)
+      if (geminiAvailable && groqKey) {
         setGeminiLoading(true);
         const stats = res.data.statistics ?? {};
         const topRecs = (res.data.recommendations?.features ?? [])
@@ -291,6 +334,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
           total_grids: stats.total_grids ?? 0,
           land_cover_distribution: stats.land_cover_distribution ?? {},
           top_recommendations: topRecs,
+          api_key: groqKey,
         }).then(r => { if (r.available) setGeminiSummary(r.summary); })
           .catch(() => {})
           .finally(() => setGeminiLoading(false));
@@ -358,6 +402,80 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
         icon={<Globe size={20} />}
         badge={dataModeBadge}
       />
+
+      {/* ── Groq AI Key Panel ── */}
+      <div className="rounded-xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div className="flex items-center gap-2">
+            <Key size={16} className="text-purple-400" />
+            <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+              Groq AI Key
+            </span>
+            {groqKey && geminiAvailable ? (
+              <span className="flex items-center gap-1 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                <CheckCircle size={11} /> Active — AI summaries enabled
+              </span>
+            ) : (
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Optional · Enables AI-written area analysis after each run
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {groqKey && (
+              <button onClick={handleRemoveKey}
+                className="text-xs text-red-400 hover:text-red-300 transition-all">
+                Remove key
+              </button>
+            )}
+            <button onClick={() => setShowKeyInput(v => !v)}
+              className="text-xs px-3 py-1.5 rounded-lg transition-all"
+              style={{
+                background: 'var(--accent-bg)', border: '1px solid var(--accent-border)',
+                color: 'var(--accent)',
+              }}>
+              {showKeyInput ? 'Cancel' : groqKey ? 'Replace key' : 'Add key'}
+            </button>
+          </div>
+        </div>
+
+        {showKeyInput && (
+          <div className="mt-3 flex flex-wrap gap-2 items-start">
+            <div className="flex-1 min-w-[220px]">
+              <input
+                value={groqKeyInput}
+                onChange={e => { setGroqKeyInput(e.target.value); setGroqKeyStatus('idle'); }}
+                placeholder="gsk_... (get free key at console.groq.com)"
+                className="w-full text-sm rounded-lg px-3 py-2 focus:outline-none font-mono"
+                style={{ background: 'var(--bg-base)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+                onKeyDown={e => { if (e.key === 'Enter') handleSaveKey(); }}
+              />
+              {groqKeyStatus === 'invalid' && (
+                <div className="flex items-center gap-1 mt-1 text-xs text-red-400">
+                  <XCircle size={11} /> Key is invalid or Groq is unreachable. Try again.
+                </div>
+              )}
+            </div>
+            <button onClick={handleSaveKey} disabled={!groqKeyInput.trim() || groqKeyStatus === 'checking'}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold transition-all"
+              style={{ background: '#10b981', color: 'white', opacity: !groqKeyInput.trim() ? 0.5 : 1 }}>
+              {groqKeyStatus === 'checking'
+                ? <><Loader size={14} className="animate-spin" /> Checking...</>
+                : 'Save & Activate'}
+            </button>
+          </div>
+        )}
+
+        {!groqKey && !showKeyInput && (
+          <div className="mt-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+            Without a key, you still get full satellite analysis and rule-based green space scores.
+            The AI summary paragraph requires a free Groq key (no credit card — get one in 1 minute at{' '}
+            <a href="https://console.groq.com" target="_blank" rel="noreferrer" className="text-purple-400 underline">
+              console.groq.com
+            </a>).
+          </div>
+        )}
+      </div>
 
       {/* How to use */}
       {!bbox && !result && (
