@@ -1,8 +1,7 @@
 import React from 'react';
 import {
   LayoutDashboard, Thermometer, Leaf, Map,
-  Sparkles, TrendingUp, Settings, Flame, Globe, MapPin,
-  Sun, Moon,
+  Sparkles, TrendingUp, Info, Flame, Globe, MapPin, Sun, Moon,
 } from 'lucide-react';
 import type { Page, BBox } from '../types';
 import type { Theme } from '../hooks/useTheme';
@@ -17,7 +16,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'landcover',       label: 'Land Cover',          icon: <Map size={18} /> },
   { id: 'recommendations', label: 'AI Recommendations',  icon: <Sparkles size={18} /> },
   { id: 'history',         label: 'Historical Trends',   icon: <TrendingUp size={18} /> },
-  { id: 'settings',        label: 'Settings',            icon: <Settings size={18} /> },
+  { id: 'settings', label: 'About',   icon: <Info size={18} /> },
 ];
 
 interface Props {
