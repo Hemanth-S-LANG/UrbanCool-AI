@@ -11,6 +11,8 @@ import axios from 'axios';
 import { PageHeader } from '../components/ui/PageHeader';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { fetchSeasons, fetchGeminiAreaSummary, validateGroqKey, fetchGeminiCellRecommendations } from '../services/api';
+import { saveAnalysis, listCachedAnalyses, loadCachedAnalysis, deleteCachedAnalysis, expiresIn } from '../utils/analysisCache';
+import type { CachedAnalysis } from '../utils/analysisCache';
 import type { BBox, AnalysisResult } from '../types';
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
