@@ -31,13 +31,6 @@ def list_seasons():
     return [{"key": k, "label": v["label"]} for k, v in SEASONS.items()]
 
 
-@router.get("/history")
-def get_analysis_history_endpoint():
-    """Return recent analyses stored in PostgreSQL."""
-    from app.database.persist import get_analysis_history
-    return {"analyses": get_analysis_history(limit=20)}
-
-
 def _classify_heat_risk(temp: float) -> str:
     if temp < 32:   return "low"
     if temp < 36:   return "moderate"
@@ -504,15 +497,5 @@ def analyze_area(bbox: BoundingBox):
     season_info = SEASONS.get(bbox.season, {})
     result["season"] = bbox.season
     result["season_label"] = season_info.get("label", bbox.season)
-
-    # Persist to PostgreSQL in background (non-blocking)
-    try:
-        from app.database.persist import save_analysis
-        save_analysis(result, {
-            "min_lat": bbox.min_lat, "max_lat": bbox.max_lat,
-            "min_lon": bbox.min_lon, "max_lon": bbox.max_lon,
-        }, bbox.season)
-    except Exception as e:
-        print(f"DB save error (non-fatal): {e}")
 
     return JSONResponse(content=result, media_type="application/json; charset=utf-8")
