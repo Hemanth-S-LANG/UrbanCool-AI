@@ -217,6 +217,8 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
   const [groqKeyInput, setGroqKeyInput] = useState('');
   const [groqKeyStatus, setGroqKeyStatus] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle');
   const [showKeyInput, setShowKeyInput] = useState(false);
+  const [cachedList, setCachedList] = useState<Omit<CachedAnalysis, 'result'>[]>([]);
+  const [showCache, setShowCache] = useState(false);
 
   // Persist key to localStorage whenever it changes
   useEffect(() => {
@@ -258,6 +260,8 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
         .then(r => setGeminiAvailable(r.valid))
         .catch(() => setGeminiAvailable(false));
     }
+    // Refresh cached analyses list
+    setCachedList(listCachedAnalyses());
   }, []);
 
   const startDrawing = () => {
@@ -274,6 +278,7 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
     setSizeError('');
     setSelectedCell(null);
     setAreaName('');
+    setGeminiSummary(null);
   };
 
   const handleCommit = useCallback((b: BBox) => {
@@ -317,6 +322,11 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
       }, { timeout: 180000 });
       setGlobalBBox({ ...bbox, area_name: areaName || 'Custom Area' });
       setGlobalResult(res.data);
+
+      // Save to localStorage cache (7-day expiry, no server needed)
+      const seasonObj = seasons.find(s => s.key === season);
+      saveAnalysis(res.data, seasonObj?.label ?? season);
+      setCachedList(listCachedAnalyses());
 
       // Fire Groq AI area summary in background (non-blocking)
       if (geminiAvailable && groqKey) {
@@ -404,6 +414,71 @@ export const GlobalAnalysisPage: React.FC<GlobalAnalysisPageProps> = ({
         icon={<Globe size={20} />}
         badge={dataModeBadge}
       />
+
+      {/* ── Recent Analyses (from localStorage) ── */}
+      {cachedList.length > 0 && (
+        <div className="rounded-xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+          <button
+            onClick={() => setShowCache(v => !v)}
+            className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium transition-all hover:opacity-80"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            <span className="flex items-center gap-2">
+              🗂 Recent Analyses
+              <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'var(--accent-bg)', color: 'var(--accent)' }}>
+                {cachedList.length}
+              </span>
+            </span>
+            <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+              {showCache ? '▲ Hide' : '▼ Show'} · stored in your browser · 7-day expiry
+            </span>
+          </button>
+
+          {showCache && (
+            <div style={{ borderTop: '1px solid var(--border)' }}>
+              {cachedList.map(entry => (
+                <div key={entry.id} className="flex items-center justify-between gap-3 px-4 py-3"
+                  style={{ borderBottom: '1px solid var(--border)' }}>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                      {entry.area_name}
+                    </div>
+                    <div className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                      {entry.season_label} · expires in {expiresIn(entry)}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => {
+                        const cached = loadCachedAnalysis(entry.id);
+                        if (cached) {
+                          setGlobalResult(cached);
+                          setGlobalBBox({ ...entry.bbox, area_name: entry.area_name });
+                          setShowCache(false);
+                        }
+                      }}
+                      className="text-xs px-3 py-1.5 rounded-lg transition-all"
+                      style={{ background: 'var(--accent-bg)', border: '1px solid var(--accent-border)', color: 'var(--accent)' }}
+                    >
+                      Load
+                    </button>
+                    <button
+                      onClick={() => {
+                        deleteCachedAnalysis(entry.id);
+                        setCachedList(listCachedAnalyses());
+                      }}
+                      className="text-xs px-2 py-1.5 rounded-lg transition-all"
+                      style={{ color: '#f87171', border: '1px solid rgba(248,113,113,0.3)' }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── Groq AI Key Panel ── */}
       <div className="rounded-xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>

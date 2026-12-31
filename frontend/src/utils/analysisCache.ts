@@ -45,7 +45,7 @@ function writeCache(entries: CachedAnalysis[]): void {
 
 export function saveAnalysis(result: AnalysisResult, season_label: string): void {
   const entries = readCache();
-  const id = `${result.bbox.min_lat.toFixed(2)}_${result.bbox.min_lon.toFixed(2)}_${result.season ?? 'unknown'}`;
+  const id = `${result.bbox.min_lat.toFixed(2)}_${result.bbox.min_lon.toFixed(2)}_${(result as AnalysisResult & { season?: string }).season ?? 'unknown'}`;
   const now = Date.now();
 
   const entry: CachedAnalysis = {
